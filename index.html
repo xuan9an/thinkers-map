@@ -63,11 +63,18 @@
   #drawer.open { display: block; }
   .drawer-header { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
   .avatar-wrap {
-    width: 64px; height: 64px; border-radius: 50%; overflow: hidden; flex-shrink: 0;
-    border: 2px solid #475569; display: flex; align-items: center; justify-content: center;
+    width: 68px; height: 68px; border-radius: 50%; overflow: hidden; flex-shrink: 0;
+    border: 2.5px solid #475569; display: flex; align-items: center; justify-content: center;
     font-weight: 700; font-size: 18px; background: #1e293b; color: #f8fafc;
+    position: relative;
   }
-  .avatar-wrap img { width: 100%; height: 100%; object-fit: cover; }
+  .avatar-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 25%;
+    transition: object-position 0.25s ease, transform 0.25s ease;
+  }
   .close-btn { margin-left: auto; background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; }
   .badge { display: inline-block; font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 600; margin-bottom: 8px; }
   .coords-box { font-size: 12px; color: #cbd5e1; background: #0f172a; border: 1px solid #1e293b; padding: 8px 10px; border-radius: 8px; margin-bottom: 12px; line-height: 1.45; }
@@ -118,7 +125,6 @@
 
 <div id="canvas-wrap">
   <svg id="canvas" viewBox="-640 -590 1280 1180">
-    <!-- Full-bleed hit target for smooth Safari/WebKit wheel & drag -->
     <rect x="-5000" y="-5000" width="10000" height="10000" fill="transparent" />
     <defs>
       <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
@@ -135,13 +141,11 @@
       <line id="axis-x" x1="-550" y1="0" x2="550" y2="0" stroke="#475569" stroke-width="2" stroke-dasharray="6,6"/>
       <line id="axis-y" x1="0" y1="-550" x2="0" y2="550" stroke="#475569" stroke-width="2" stroke-dasharray="6,6"/>
 
-      <!-- Dynamic Quadrant Titles -->
       <text id="q-tl" x="-530" y="-518" fill="#60a5fa" font-size="13" font-weight="700" opacity="0.85">CIVIC &amp; TECHNO-PROGRESSIVISM</text>
       <text id="q-tr" x="530" y="-518" fill="#4ade80" font-size="13" font-weight="700" text-anchor="end" opacity="0.85">TECHNO-CAPITALIST ACCELERATION</text>
       <text id="q-bl" x="-530" y="522" fill="#f87171" font-size="13" font-weight="700" opacity="0.85">DEGROWTH &amp; POSTCOLONIAL LEFT</text>
       <text id="q-br" x="530" y="522" fill="#fb923c" font-size="13" font-weight="700" text-anchor="end" opacity="0.85">LOCALIST, TRADITIONAL &amp; MARKET SKEPTICS</text>
 
-      <!-- Dynamic Axis Labels -->
       <text id="lbl-top" x="0" y="-562" fill="#e2e8f0" font-size="13" font-weight="700" text-anchor="middle">▲ TECHNO-OPTIMISM &amp; ACCELERATION (+10)</text>
       <text id="lbl-bottom" x="0" y="576" fill="#e2e8f0" font-size="13" font-weight="700" text-anchor="middle">▼ ECOLOGICAL, MORAL &amp; TRADITIONAL CAUTION (-10)</text>
       <text id="lbl-left" x="-542" y="-10" fill="#e2e8f0" font-size="12" font-weight="700">◄ ANTI-CAPITALIST (-10)</text>
@@ -177,8 +181,8 @@ const WIKI_TITLES = {
 };
 
 let THINKERS = [];
-let nodeElements = []; // Cached SVG refs for fast zoom/collision updates
-const wikiPhotoCache = new Map();
+let nodeElements = [];
+const photoCache = new Map();
 const activeGroups = new Set(Object.keys(GROUPS));
 const filtersEl = document.getElementById("filters");
 const nodesLayer = document.getElementById("nodes-layer");
@@ -196,64 +200,142 @@ Object.entries(GROUPS).forEach(([group, color]) => {
   filtersEl.appendChild(pill);
 });
 
-// Generate briefed / short name variants based on zoom level
 function getFormattedName(fullName, zoomLevel) {
   const clean = (fullName || "").trim();
-  if (zoomLevel >= 1.15) return clean; // Full name when zoomed in
-
+  if (zoomLevel >= 1.15) return clean;
   const parts = clean.split(/\s+/);
   if (parts.length <= 1) return clean;
-
   if (zoomLevel < 0.72) {
-    // Ultra-brief: Surname only (or short handle) when zoomed far out
     if (clean === "Silvia Rivera Cusicanqui") return "Cusicanqui";
     return parts[parts.length - 1];
   }
-
-  // Medium zoom (0.72 to 1.15): Initials + Surname for long names, full name for short 2-word names
   if (clean.length <= 13 && parts.length === 2) return clean;
   const initials = parts.slice(0, -1).map(p => p[0].toUpperCase() + ".").join(" ");
   return `${initials} ${parts[parts.length - 1]}`;
 }
 
+// 1. Wikipedia PageImages API (primary)
 async function fetchWikiThumbnail(lang, title) {
-  const endpoint = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=320&titles=${encodeURIComponent(title)}`;
+  const endpoint = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=360&titles=${encodeURIComponent(title)}`;
   const res = await fetch(endpoint);
   const data = await res.json();
-  const pages = data?.query?.pages || [];
-  return pages[0]?.thumbnail?.source || null;
+  return data?.query?.pages?.[0]?.thumbnail?.source || null;
 }
 
-async function resolveLatestWikiPhoto(thinker) {
-  if (wikiPhotoCache.has(thinker.name)) return wikiPhotoCache.get(thinker.name);
-  const overrides = WIKI_TITLES[thinker.name] || {};
-  const candidates = [];
+// 2. Wikidata P18 Image Fallback (when Wikipedia article exists without infobox image)
+async function fetchWikidataImage(title) {
+  const wdUrl = `https://www.wikidata.org/w/api.php?action=wbgetentities&sites=enwiki&titles=${encodeURIComponent(title)}&props=claims&format=json&origin=*`;
+  const res = await fetch(wdUrl);
+  const data = await res.json();
+  const entities = data?.entities || {};
+  const firstKey = Object.keys(entities)[0];
+  const p18 = entities[firstKey]?.claims?.P18?.[0]?.mainsnak?.datavalue?.value;
+  if (!p18) return null;
+  return `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(p18)}?width=360`;
+}
 
-  if (overrides.en) candidates.push(["en", overrides.en]);
-  candidates.push(["en", thinker.name]);
-  if (overrides.ja) candidates.push(["ja", overrides.ja]);
-  if (overrides.zh) candidates.push(["zh", overrides.zh]);
-  if (overrides.ko) candidates.push(["ko", overrides.ko]);
-
-  for (const [lang, title] of candidates) {
+// 3. Extract fallback avatar URL from thinker's social/blog links (X, Bluesky, Substack, domain)
+function buildSocialFallbackUrls(thinker) {
+  const urls = [];
+  if (thinker.wikiFile) {
+    urls.push(
+      thinker.wikiFile.startsWith("http")
+        ? thinker.wikiFile
+        : `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(thinker.wikiFile)}?width=360`
+    );
+  }
+  for (const link of (thinker.links || [])) {
     try {
-      const url = await fetchWikiThumbnail(lang, title);
-      if (url) {
-        wikiPhotoCache.set(thinker.name, url);
-        return url;
+      const u = new URL(link.url);
+      if (u.hostname === "x.com" || u.hostname === "twitter.com") {
+        const handle = u.pathname.split("/").filter(Boolean)[0];
+        if (handle) urls.push(`https://unavatar.io/x/${handle}`);
+      } else if (u.hostname === "bsky.app") {
+        const handle = u.pathname.split("/profile/")[1]?.split("/")[0];
+        if (handle) urls.push(`https://unavatar.io/bsky/${handle}`);
+      } else if (u.hostname.endsWith("substack.com")) {
+        const sub = u.hostname.split(".")[0];
+        if (sub && sub !== "www") urls.push(`https://unavatar.io/substack/${sub}`);
+      } else if (u.hostname) {
+        urls.push(`https://unavatar.io/${u.hostname}`);
       }
     } catch (_) {}
   }
+  return urls;
+}
 
-  if (thinker.wikiFile) {
-    const fallback = thinker.wikiFile.startsWith("http")
-      ? thinker.wikiFile
-      : `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(thinker.wikiFile)}?width=240`;
-    wikiPhotoCache.set(thinker.name, fallback);
-    return fallback;
+// Build prioritized candidate list of portrait URLs across Wikipedia, Wikidata, Sheet & Web
+async function resolvePortraitCandidates(thinker) {
+  if (photoCache.has(thinker.name)) return photoCache.get(thinker.name);
+  const overrides = WIKI_TITLES[thinker.name] || {};
+  const wikiQueries = [];
+
+  if (overrides.en) wikiQueries.push(["en", overrides.en]);
+  wikiQueries.push(["en", thinker.name]);
+  if (overrides.ja) wikiQueries.push(["ja", overrides.ja]);
+  if (overrides.zh) wikiQueries.push(["zh", overrides.zh]);
+  if (overrides.ko) wikiQueries.push(["ko", overrides.ko]);
+
+  const found = [];
+  for (const [lang, title] of wikiQueries) {
+    try {
+      const url = await fetchWikiThumbnail(lang, title);
+      if (url && !found.includes(url)) found.push(url);
+    } catch (_) {}
   }
-  wikiPhotoCache.set(thinker.name, "");
-  return "";
+
+  if (found.length === 0) {
+    try {
+      const wdImg = await fetchWikidataImage(overrides.en || thinker.name);
+      if (wdImg) found.push(wdImg);
+    } catch (_) {}
+  }
+
+  for (const fallback of buildSocialFallbackUrls(thinker)) {
+    if (fallback && !found.includes(fallback)) found.push(fallback);
+  }
+
+  photoCache.set(thinker.name, found);
+  return found;
+}
+
+// Face-centering algorithm: uses browser FaceDetector when available, with portrait aspect-ratio fallback
+async function centerFaceInAvatar(imgEl) {
+  const w = imgEl.naturalWidth || 1;
+  const h = imgEl.naturalHeight || 1;
+  const aspect = h / w;
+
+  // Smart default framing before/without FaceDetector:
+  // Vertical portraits (aspect > 1.1) place eyes around 20-26% from top; landscape/square around 35%
+  let posX = 50;
+  let posY = aspect > 1.15 ? 20 : (aspect < 0.85 ? 40 : 28);
+  imgEl.style.objectPosition = `${posX}% ${posY}%`;
+
+  // Use Chromium's built-in FaceDetector API if supported & image allows pixel reading
+  if ("FaceDetector" in window) {
+    try {
+      const detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+      const faces = await detector.detect(imgEl);
+      if (faces && faces.length > 0) {
+        const box = faces[0].boundingBox;
+        const faceCenterX = ((box.x + box.width / 2) / w) * 100;
+        // Aim slightly above exact nose/mouth center so hair/forehead & chin frame evenly in the circle
+        const faceCenterY = ((box.y + box.height * 0.46) / h) * 100;
+        posX = Math.max(10, Math.min(90, faceCenterX));
+        posY = Math.max(8, Math.min(85, faceCenterY));
+        imgEl.style.objectPosition = `${posX.toFixed(1)}% ${posY.toFixed(1)}%`;
+
+        // Gently zoom in if the detected face occupies a very small portion of a wide photo
+        const faceCoverage = Math.max(box.width / w, box.height / h);
+        if (faceCoverage < 0.28) {
+          imgEl.style.transformOrigin = `${posX.toFixed(1)}% ${posY.toFixed(1)}%`;
+          imgEl.style.transform = "scale(1.35)";
+        }
+      }
+    } catch (_) {
+      // Cross-origin fallback already applied above
+    }
+  }
 }
 
 function parseCSV(text) {
@@ -278,7 +360,6 @@ function parseCSV(text) {
     headers.forEach((h, idx) => obj[h] = r[idx] || "");
     obj.x = parseFloat(obj.x) || 0;
     obj.y = parseFloat(obj.y) || 0;
-    // Priority score for collision survival: outer extremes & distinct anchors survive longer when zoomed out
     obj.priority = Math.hypot(obj.x, obj.y) + (["Kohei Saito", "David Deutsch", "Audrey Tang", "Jordan B. Peterson", "Daron Acemoglu", "Nassim Nicholas Taleb", "Yuval Noah Harari", "Steven Pinker"].includes(obj.name) ? 4 : 0);
     obj.links = obj.links ? obj.links.split(";").map(pair => {
       const [label, url] = pair.split("|").map(s => s.trim());
@@ -312,7 +393,6 @@ function renderNodes() {
   nodesLayer.innerHTML = "";
   nodeElements = [];
 
-  // Sort by priority descending so collision detection keeps the highest-signal anchors visible
   const sorted = [...THINKERS].sort((a, b) => b.priority - a.priority);
 
   sorted.forEach(t => {
@@ -365,17 +445,12 @@ function renderNodes() {
   updateAdaptiveLabels();
 }
 
-// Constant screen-space font sizing + briefed text + bounding-box collision culling
 function updateAdaptiveLabels() {
-  // Inverse scale factor clamped so fonts stay visually consistent (~11.5px on screen)
   const invScale = Math.min(2.3, Math.max(0.22, 1 / scale));
-
-  // 1. Scale Dots & Rings inversely so markers stay crisp without ballooning when zoomed in
   const dotR = Math.max(2.2, Math.min(8.5, 6.5 * Math.pow(invScale, 0.72)));
   const ringR = dotR * 1.65;
   const strokeW = Math.max(0.5, 1.5 * Math.pow(invScale, 0.75));
 
-  // 2. Scale Axis & Quadrant Headers (constant ~12px–13px on screen, briefed when zoomed far out)
   const axisFontSize = Math.max(4.5, Math.min(26, 12.5 * invScale));
   const quadFontSize = Math.max(5.0, Math.min(28, 13.0 * invScale));
   const axisDash = `${6 * invScale},${6 * invScale}`;
@@ -407,177 +482,4 @@ function updateAdaptiveLabels() {
   const qBL = document.getElementById("q-bl");
   const qBR = document.getElementById("q-br");
 
-  qTL.textContent = briefAxes ? "CIVIC PROGRESSIVE" : "CIVIC & TECHNO-PROGRESSIVISM";
-  qTR.textContent = briefAxes ? "TECHNO-CAPITALIST" : "TECHNO-CAPITALIST ACCELERATION";
-  qBL.textContent = briefAxes ? "DEGROWTH LEFT" : "DEGROWTH & POSTCOLONIAL LEFT";
-  qBR.textContent = briefAxes ? "TRADITIONAL / MARKET" : "LOCALIST, TRADITIONAL & MARKET SKEPTICS";
-
-  [qTL, qTR, qBL, qBR].forEach(el => {
-    el.setAttribute("font-size", quadFontSize);
-    // Fade quadrant watermarks gently when zoomed deep into individual nodes
-    el.setAttribute("opacity", scale > 2.2 ? "0.25" : "0.82");
-  });
-  qTL.setAttribute("y", -542 + quadFontSize * 1.25);
-  qTR.setAttribute("y", -542 + quadFontSize * 1.25);
-  qBL.setAttribute("y", 542 - quadFontSize * 0.45);
-  qBR.setAttribute("y", 542 - quadFontSize * 0.45);
-
-  // 3. Scale Node Labels & Run Bounding-Box Overlap Culling
-  const labelFontSize = Math.max(3.2, Math.min(22, 11.5 * invScale));
-  const subFontSize = labelFontSize * 0.8;
-  const labelHalo = Math.max(0.8, 3.0 * invScale);
-  const occupiedBoxes = [];
-
-  // Hide labels if zoomed out extremely far (< 0.44x) unless actively searching
-  const hideAllLabels = scale < 0.44;
-
-  nodeElements.forEach(item => {
-    const { thinker, cx, cy, ring, dot, label, subLabel, isMatched, isSearching } = item;
-
-    dot.setAttribute("r", dotR);
-    dot.setAttribute("stroke-width", strokeW);
-    ring.setAttribute("r", ringR);
-    ring.setAttribute("stroke-width", strokeW);
-
-    if (!isMatched || (hideAllLabels && !isSearching)) {
-      label.style.display = "none";
-      subLabel.style.display = "none";
-      return;
-    }
-
-    const displayText = isSearching ? thinker.name : getFormattedName(thinker.name, scale);
-    label.textContent = displayText;
-    label.setAttribute("font-size", labelFontSize);
-    label.setAttribute("stroke-width", labelHalo);
-    label.setAttribute("y", cy - ringR - labelFontSize * 0.35);
-
-    // Estimate label bounding box in SVG coordinates to detect collisions
-    const estWidth = displayText.length * labelFontSize * 0.56 + labelFontSize * 0.6;
-    const estHeight = labelFontSize * 1.25;
-    const box = {
-      left: cx - estWidth / 2,
-      right: cx + estWidth / 2,
-      top: (cy - ringR - labelFontSize * 0.35) - estHeight * 0.85,
-      bottom: (cy - ringR - labelFontSize * 0.35) + estHeight * 0.25
-    };
-
-    const overlaps = !isSearching && occupiedBoxes.some(b =>
-      !(box.right < b.left || box.left > b.right || box.bottom < b.top || box.top > b.bottom)
-    );
-
-    if (overlaps) {
-      label.style.display = "none";
-      subLabel.style.display = "none";
-    } else {
-      label.style.display = "block";
-      occupiedBoxes.push(box);
-
-      // Show country sub-label only when zoomed in closely (>= 1.85x) without collisions
-      if (scale >= 1.85) {
-        subLabel.textContent = thinker.country;
-        subLabel.setAttribute("font-size", subFontSize);
-        subLabel.setAttribute("stroke-width", labelHalo * 0.8);
-        subLabel.setAttribute("y", cy + ringR + subFontSize * 1.05);
-        subLabel.style.display = "block";
-      } else {
-        subLabel.style.display = "none";
-      }
-    }
-  });
-}
-
-async function openDrawer(t) {
-  const color = GROUPS[t.group] || "#38bdf8";
-  const displayName = (t.nativeName && t.nativeName !== t.name) ? `${t.name} (${t.nativeName})` : t.name;
-  const initials = getInitials(t.name);
-
-  drawer.innerHTML = `
-    <div class="drawer-header">
-      <div class="avatar-wrap" id="drawer-avatar" style="border-color:${color}">${initials}</div>
-      <div>
-        <div style="font-size:15.5px;font-weight:700;">${displayName}</div>
-        <div style="font-size:12px;color:#94a3b8;">${t.role} · <strong>${t.country}</strong></div>
-      </div>
-      <button type="button" class="close-btn" onclick="drawer.classList.remove('open')">×</button>
-    </div>
-    <div class="badge" style="background:${color}26;color:${color}">${t.group}</div>
-    <div class="coords-box">
-      <div><strong>Coordinates:</strong> Econ ${t.x > 0 ? "+" + t.x : t.x} | Tech/Prog ${t.y > 0 ? "+" + t.y : t.y}</div>
-      <div style="margin-top:4px;color:#94a3b8;"><strong>Scoring Basis:</strong> ${t.logic}</div>
-    </div>
-    <div class="idea-card" style="border-left-color:${color}">
-      <div class="native-text">${t.ideaNative}</div>
-      <div class="en-text">${t.ideaEn}</div>
-    </div>
-    <div class="book"><strong>Key Works:</strong> <em>${t.book}</em></div>
-    <div class="links">
-      ${t.links.map(l => `<a class="link-btn" href="${l.url}" target="_blank" rel="noopener noreferrer">${l.label} ↗</a>`).join("")}
-    </div>
-  `;
-  drawer.classList.add("open");
-
-  const imgUrl = await resolveLatestWikiPhoto(t);
-  const avEl = document.getElementById("drawer-avatar");
-  if (imgUrl && avEl) {
-    const img = document.createElement("img");
-    img.src = imgUrl;
-    img.alt = t.name;
-    img.onload = () => { avEl.innerHTML = ""; avEl.appendChild(img); };
-  }
-}
-
-// Zoom & Pan Engine
-let scale = 1, tx = 0, ty = 0, dragging = false, sx = 0, sy = 0;
-const wrap = document.getElementById("canvas-wrap");
-const svg = document.getElementById("canvas");
-const vp = document.getElementById("viewport");
-
-function updateTransform() {
-  vp.setAttribute("transform", `translate(${tx} ${ty}) scale(${scale})`);
-  updateAdaptiveLabels();
-}
-function applyZoom(factor) {
-  scale = Math.min(7, Math.max(0.35, +(scale * factor).toFixed(4)));
-  updateTransform();
-}
-function resetView() {
-  scale = 1; tx = 0; ty = 0;
-  updateTransform();
-}
-
-document.getElementById("btn-zoom-in").addEventListener("click", (e) => { e.stopPropagation(); applyZoom(1.3); });
-document.getElementById("btn-zoom-out").addEventListener("click", (e) => { e.stopPropagation(); applyZoom(0.77); });
-document.getElementById("btn-reset").addEventListener("click", (e) => { e.stopPropagation(); resetView(); });
-document.getElementById("btn-refresh").addEventListener("click", (e) => { e.stopPropagation(); wikiPhotoCache.clear(); loadData(); });
-document.getElementById("search").addEventListener("input", renderNodes);
-
-wrap.addEventListener("wheel", (e) => {
-  e.preventDefault();
-  applyZoom(e.deltaY < 0 ? 1.12 : 0.89);
-}, { passive: false });
-
-wrap.addEventListener("pointerdown", (e) => {
-  if (e.target.closest(".node")) return;
-  dragging = true;
-  sx = e.clientX - tx;
-  sy = e.clientY - ty;
-  wrap.setPointerCapture(e.pointerId);
-});
-wrap.addEventListener("pointermove", (e) => {
-  if (!dragging) return;
-  tx = e.clientX - sx;
-  ty = e.clientY - sy;
-  vp.setAttribute("transform", `translate(${tx} ${ty}) scale(${scale})`);
-});
-wrap.addEventListener("pointerup", (e) => {
-  dragging = false;
-  try { wrap.releasePointerCapture(e.pointerId); } catch (_) {}
-});
-svg.addEventListener("click", (e) => {
-  if (!e.target.closest(".node")) drawer.classList.remove("open");
-});
-
-loadData();
-</script>
-</body>
-</html>
+  qTL.textContent = briefAxes ? "CIVIC PROGRESSIVE" : "
