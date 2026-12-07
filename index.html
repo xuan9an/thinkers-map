@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>Global Thinkers 2D Ideological Map</title>
 <style>
   :root {
@@ -23,75 +23,183 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans JP", "Noto Sans SC", "Noto Sans KR", sans-serif;
     overflow: hidden;
     user-select: none;
+    -webkit-user-select: none;
   }
+
+  /* Top Control Bar */
   #topbar {
-    position: fixed; top: 12px; left: 12px; right: 12px; z-index: 30;
-    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-    background: var(--panel); backdrop-filter: blur(10px);
-    padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border);
-    box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    z-index: 30;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    align-items: center;
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    padding: 9px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
   }
   #search {
-    background: #0f172a; border: 1px solid #334155; color: var(--text);
-    padding: 6px 10px; border-radius: 6px; font-size: 13px; width: 190px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    width: 185px;
   }
   #search:focus { outline: none; border-color: var(--accent); }
   .btn {
-    background: #1e293b; color: var(--text); border: 1px solid #334155;
-    border-radius: 6px; padding: 6px 11px; font-size: 12px; font-weight: 600;
-    cursor: pointer; transition: 0.15s;
+    background: #1e293b;
+    color: var(--text);
+    border: 1px solid #334155;
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
   }
   .btn:hover { background: #334155; border-color: #475569; }
   .btn:active { transform: scale(0.96); }
   .pill {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 4px 9px; border-radius: 999px; font-size: 11.5px;
-    cursor: pointer; border: 1px solid #334155; background: #0f172a;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid #334155;
+    background: #0f172a;
+    transition: opacity 0.15s, border-color 0.15s;
   }
+  .pill:hover { border-color: #64748b; }
   .pill.inactive { opacity: 0.35; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-  #status { font-size: 11.5px; color: #38bdf8; margin-left: auto; }
+  .dot { width: 8.5px; height: 8.5px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  #status {
+    font-size: 11px;
+    color: #38bdf8;
+    margin-left: auto;
+    font-weight: 500;
+    white-space: nowrap;
+  }
 
+  /* Profile Inspector Drawer */
   #drawer {
-    position: fixed; top: 78px; right: 14px; width: 370px;
-    max-width: calc(100vw - 28px); max-height: calc(100vh - 96px);
-    overflow-y: auto; background: var(--panel); backdrop-filter: blur(14px);
-    border: 1px solid #334155; border-radius: 14px; padding: 18px;
-    z-index: 35; box-shadow: 0 20px 40px rgba(0,0,0,0.65);
-    display: none; user-select: text;
+    position: fixed;
+    top: 76px;
+    right: 12px;
+    width: 365px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 92px);
+    overflow-y: auto;
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 16px;
+    z-index: 35;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.7);
+    display: none;
+    user-select: text;
+    -webkit-user-select: text;
   }
   #drawer.open { display: block; }
   .drawer-header { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
   .avatar-wrap {
-    width: 68px; height: 68px; border-radius: 50%; overflow: hidden; flex-shrink: 0;
-    border: 2.5px solid #475569; display: flex; align-items: center; justify-content: center;
-    font-weight: 700; font-size: 18px; background: #1e293b; color: #f8fafc;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 2.5px solid #475569;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 18px;
+    background: #1e293b;
+    color: #f8fafc;
     position: relative;
   }
   .avatar-wrap img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 25%;
+    object-position: 50% 24%;
     transition: object-position 0.25s ease, transform 0.25s ease;
   }
-  .close-btn { margin-left: auto; background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; }
-  .badge { display: inline-block; font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 600; margin-bottom: 8px; }
-  .coords-box { font-size: 12px; color: #cbd5e1; background: #0f172a; border: 1px solid #1e293b; padding: 8px 10px; border-radius: 8px; margin-bottom: 12px; line-height: 1.45; }
-  .idea-card { background: rgba(30, 41, 59, 0.55); border-left: 3px solid var(--accent); padding: 9px 11px; border-radius: 6px; margin-bottom: 12px; font-size: 12.5px; line-height: 1.5; }
+  .close-btn {
+    margin-left: auto;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 22px;
+    cursor: pointer;
+    padding: 2px 6px;
+    line-height: 1;
+  }
+  .close-btn:hover { color: #fff; }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .coords-box {
+    font-size: 12px;
+    color: #cbd5e1;
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    padding: 8px 10px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    line-height: 1.45;
+  }
+  .idea-card {
+    background: rgba(30, 41, 59, 0.6);
+    border-left: 3px solid var(--accent);
+    padding: 9px 11px;
+    border-radius: 6px;
+    margin-bottom: 12px;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
   .native-text { color: #f8fafc; font-weight: 600; margin-bottom: 4px; }
   .en-text { color: #cbd5e1; font-style: italic; }
   .book { font-size: 12px; color: #94a3b8; margin-bottom: 14px; }
   .links { display: flex; flex-wrap: wrap; gap: 7px; }
-  .link-btn { text-decoration: none; font-size: 11.5px; font-weight: 600; padding: 6px 10px; border-radius: 7px; background: #1e293b; color: #f8fafc; border: 1px solid #475569; }
+  .link-btn {
+    text-decoration: none;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 7px;
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    transition: 0.15s;
+  }
   .link-btn:hover { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
 
+  /* Full-Screen Vector Canvas Container */
   #canvas-wrap {
     position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: 64px; /* Dynamically adjusted to exact #topbar height */
     touch-action: none;
+    overflow: hidden;
   }
   svg {
     width: 100%;
@@ -118,13 +226,14 @@
   <button type="button" class="btn" id="btn-reset">Reset</button>
   <button type="button" class="btn" id="btn-refresh">Refresh Sheet</button>
   <div id="filters" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
-  <span id="status">Loading...</span>
+  <span id="status">Initializing...</span>
 </div>
 
 <div id="drawer"></div>
 
 <div id="canvas-wrap">
-  <svg id="canvas" viewBox="-640 -590 1280 1180">
+  <svg id="canvas" viewBox="-640 -600 1280 1200">
+    <!-- Full-bleed invisible hit target so Safari/WebKit & Heptabase always dispatch wheel & pointer events -->
     <rect x="-5000" y="-5000" width="10000" height="10000" fill="transparent" />
     <defs>
       <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
@@ -141,11 +250,13 @@
       <line id="axis-x" x1="-550" y1="0" x2="550" y2="0" stroke="#475569" stroke-width="2" stroke-dasharray="6,6"/>
       <line id="axis-y" x1="0" y1="-550" x2="0" y2="550" stroke="#475569" stroke-width="2" stroke-dasharray="6,6"/>
 
+      <!-- Dynamic Quadrant Titles -->
       <text id="q-tl" x="-530" y="-518" fill="#60a5fa" font-size="13" font-weight="700" opacity="0.85">CIVIC &amp; TECHNO-PROGRESSIVISM</text>
       <text id="q-tr" x="530" y="-518" fill="#4ade80" font-size="13" font-weight="700" text-anchor="end" opacity="0.85">TECHNO-CAPITALIST ACCELERATION</text>
       <text id="q-bl" x="-530" y="522" fill="#f87171" font-size="13" font-weight="700" opacity="0.85">DEGROWTH &amp; POSTCOLONIAL LEFT</text>
       <text id="q-br" x="530" y="522" fill="#fb923c" font-size="13" font-weight="700" text-anchor="end" opacity="0.85">LOCALIST, TRADITIONAL &amp; MARKET SKEPTICS</text>
 
+      <!-- Dynamic Axis Labels -->
       <text id="lbl-top" x="0" y="-562" fill="#e2e8f0" font-size="13" font-weight="700" text-anchor="middle">▲ TECHNO-OPTIMISM &amp; ACCELERATION (+10)</text>
       <text id="lbl-bottom" x="0" y="576" fill="#e2e8f0" font-size="13" font-weight="700" text-anchor="middle">▼ ECOLOGICAL, MORAL &amp; TRADITIONAL CAUTION (-10)</text>
       <text id="lbl-left" x="-542" y="-10" fill="#e2e8f0" font-size="12" font-weight="700">◄ ANTI-CAPITALIST (-10)</text>
@@ -180,6 +291,50 @@ const WIKI_TITLES = {
   "Nassim Nicholas Taleb": { en: "Nassim Nicholas Taleb" }
 };
 
+// Built-in resilient fallback dataset (all 40 active global thinkers) so map NEVER renders empty if Sheet fetch is blocked
+const FALLBACK_THINKERS = [
+  { name: "Kohei Saito", nativeName: "斎藤幸平", country: "Japan", role: "Marxist Philosopher · Univ. of Tokyo", x: -8.9, y: -7.5, group: "Degrowth & Postcolonial Left", wikiFile: "Kohei Saito 2023.jpg", ideaNative: "脱成長コミュニズム — 経済成長を止め、水・土地・ケアを民主的なコモン（共有財）として取り戻す。", ideaEn: "Degrowth Communism: Halting infinite GDP expansion to reclaim water, land, and care as democratic commons.", logic: "Econ (-8.9): Explicit post-capitalist Marxism. Tech (-7.5): Critiques 'green growth' tech as an ecological illusion.", book: "Capital in the Anthropocene (人新世の「資本論」)", links: [{ label: "X (@koheisaito0131)", url: "https://x.com/koheisaito0131" }] },
+  { name: "Jason Hickel", nativeName: "Jason Hickel", country: "Eswatini / UK", role: "Ecological Economist & Anthropologist", x: -8.1, y: -6.1, group: "Degrowth & Postcolonial Left", wikiFile: "Jason Hickel.jpg", ideaNative: "Post-Growth & Ecological Justice: Reducing excess resource throughput in rich nations while securing universal public services.", ideaEn: "Advocates planned degrowth in over-consuming economies and ending unequal ecological exchange with the Global South.", logic: "Econ (-8.1): Calls for post-capitalist decommodification. Tech (-6.1): Argues tech efficiency alone cannot decouple GDP from emissions.", book: "Less is More / The Divide", links: [{ label: "X (@jasonhickel)", url: "https://x.com/jasonhickel" }, { label: "Substack", url: "https://jasonhickel.substack.com/" }] },
+  { name: "Arundhati Roy", nativeName: "अरुंधति रॉय", country: "India", role: "Author, Essayist & Human Rights Critic", x: -7.6, y: -6.8, group: "Degrowth & Postcolonial Left", wikiFile: "Arundhati Roy 2013.jpg", ideaNative: "आज़ादी (Azadi) — कॉर्पोरेट वैश्वीकरण, बड़े बांधों और सत्तावादी राष्ट्रवाद के विरुद्ध हाशिए के समाजों का प्रतिरोध।", ideaEn: "Resists corporate globalization, mega-dam displacement, and authoritarian nationalism from the vantage of marginalized communities.", logic: "Econ (-7.6): Fierce critic of neoliberal privatization. Tech (-6.8): Skeptical of industrial mega-projects and surveillance states.", book: "The God of Small Things / Azadi", links: [{ label: "Britannica Bio", url: "https://www.britannica.com/biography/Arundhati-Roy" }] },
+  { name: "Silvia Rivera Cusicanqui", nativeName: "Silvia Rivera Cusicanqui", country: "Bolivia", role: "Aymara-Bolivian Sociologist & Historian", x: -7.1, y: -5.2, group: "Degrowth & Postcolonial Left", wikiFile: "Silvia Rivera Cusicanqui.jpg", ideaNative: "Ch'ixi — Coexistencia de opuestos sin fusión; autonomía indígena, reciprocidad (ayni) y crítica al extractivismo.", ideaEn: "Ch'ixi epistemology: Preserving Indigenous Andean reciprocity and artisanal autonomy against both Western capitalism and state extractivism.", logic: "Econ (-7.1): Anti-extractivist communal economy. Tech (-5.2): Critiques Western linear progress myths.", book: "Ch'ixinakax utxiwa", links: [{ label: "Editorial Tinta Limón", url: "https://tintalimon.com.ar/" }] },
+  { name: "Achille Mbembe", nativeName: "Achille Mbembe", country: "Cameroon / South Africa", role: "Political Philosopher · Wits Univ.", x: -6.6, y: -4.2, group: "Degrowth & Postcolonial Left", wikiFile: "Achille Mbembe.jpg", ideaNative: "Nécropolitique & Communauté terrestre — Repenser un monde sans frontières fondé sur l'habitabilité commune de la Terre.", ideaEn: "Necropolitics & Earthly Community: Examines how sovereign power governs life and death, calling for borderless planetary solidarity.", logic: "Econ (-6.6): Critiques extractive racial capitalism. Tech (-4.2): Warns against digital borders and algorithmic segregation.", book: "Necropolitics / The Earthly Community", links: [{ label: "WISER Profile", url: "https://wiser.wits.ac.za/" }] },
+  { name: "Chizuko Ueno", nativeName: "上野千鶴子", country: "Japan", role: "Feminist Sociologist · Univ. of Tokyo", x: -6.2, y: -3.3, group: "Degrowth & Postcolonial Left", wikiFile: "Chizuko Ueno 2019.jpg", ideaNative: "ケアの社会化 — 家父長制と市場資本主義が見落としてきた無償労働と老いの尊厳を問い直す。", ideaEn: "Socializing Care: Exposes how market capitalism relies on unpaid reproductive labor and advocates mutual aid in aging societies.", logic: "Econ (-6.2): Critiques capitalist-patriarchal labor markets. Tech (-3.3): Focuses on human care structures over tech fixes.", book: "Patriarchy and Capitalism (家父長制と資本制)", links: [{ label: "X (@ueno_wan)", url: "https://x.com/ueno_wan" }] },
+  { name: "Margaret Atwood", nativeName: "Margaret Atwood", country: "Canada", role: "Novelist & Environmental Essayist", x: -5.2, y: -5.9, group: "Degrowth & Postcolonial Left", wikiFile: "Margaret Atwood 2015.jpg", ideaNative: "Speculative Witness: Exploring how ecological collapse, corporate bio-engineering, and authoritarianism converge.", ideaEn: "Uses speculative fiction to interrogate ecological overshoot, corporate biotechnology monopolies, and bodily autonomy.", logic: "Econ (-5.2): Critical of corporate oligopolies. Tech (-5.9): Cautionary lens on bio-engineering and surveillance.", book: "The Handmaid's Tale / Oryx and Crake", links: [{ label: "Bluesky", url: "https://bsky.app/profile/margaretatwood.bsky.social" }] },
+  { name: "Byung-Chul Han", nativeName: "한병철 (Byung-Chul Han)", country: "South Korea / Germany", role: "Cultural Philosopher", x: -4.6, y: -6.8, group: "Degrowth & Postcolonial Left", wikiFile: "Byung-Chul Han 2015.jpg", ideaNative: "피로사회 (Müdigkeitsgesellschaft) — 디지털 투명성과 성과주의가 인간을 스스로 착취하는 주체로 만든다.", ideaEn: "The Burnout Society: Argues that digital hyper-transparency and achievement culture turn individuals into self-exploiting subjects.", logic: "Econ (-4.6): Critiques neoliberal self-exploitation. Tech (-6.8): Deep critique of smartphones, dataism, and loss of ritual.", book: "The Burnout Society / Psychopolitics", links: [{ label: "Polity Author Page", url: "https://www.politybooks.com/" }] },
+  { name: "Cory Doctorow", nativeName: "Cory Doctorow", country: "Canada / UK", role: "Tech Activist & Sci-Fi Author", x: -5.8, y: 6.9, group: "Civic & Institutional", wikiFile: "Cory Doctorow 2023.jpg", ideaNative: "Enshittification & Interoperability: Rescuing the open internet from platform monopolies via adversarial interoperability.", ideaEn: "Coined 'enshittification'; champions open-source protocols, right-to-repair, and antitrust enforcement over Big Tech monopolies.", logic: "Econ (-5.8): Anti-monopoly & pro-commons. Tech (+6.9): Strongly pro-open technology when liberated from corporate lock-in.", book: "The Internet Con / Chokepoint Capitalism", links: [{ label: "Pluralistic Blog", url: "https://pluralistic.net/" }, { label: "Mastodon", url: "https://mamot.fr/@pluralistic" }] },
+  { name: "Kate Raworth", nativeName: "Kate Raworth", country: "United Kingdom", role: "Ecological Economist · Oxford", x: -6.1, y: 3.4, group: "Civic & Institutional", wikiFile: "Kate Raworth 2018.jpg", ideaNative: "Doughnut Economics: Meeting every person's social needs within Earth's ecological ceiling—regenerative and distributive by design.", ideaEn: "Replaces endless GDP growth metrics with a dual boundary model balancing human rights and planetary limits.", logic: "Econ (-6.1): Post-GDP regenerative design. Tech (+3.4): Pragmatic adoption of green and civic metrics.", book: "Doughnut Economics", links: [{ label: "DEAL Lab", url: "https://doughnuteconomics.org/" }] },
+  { name: "Mariana Mazzucato", nativeName: "Mariana Mazzucato", country: "Italy / UK", role: "Economist · UCL Innovation & Public Purpose", x: -4.7, y: 5.5, group: "Civic & Institutional", wikiFile: "Mariana Mazzucato 2019.jpg", ideaNative: "Lo Stato Innovatore — Lo Stato non si limita a correggere i mercati, ma crea valore e guida le missioni tecnologiche.", ideaEn: "The Entrepreneurial State: Shows how public investment underwrites foundational breakthroughs and should shape markets for public missions.", logic: "Econ (-4.7): Public-led industrial policy. Tech (+5.5): Enthusiastic about moonshot R&D and green innovation.", book: "The Entrepreneurial State / Mission Economy", links: [{ label: "X (@MazzucatoM)", url: "https://x.com/MazzucatoM" }] },
+  { name: "Amartya Sen", nativeName: "অমর্ত্য সেন (Amartya Sen)", country: "India", role: "Nobel Laureate Economist & Philosopher", x: -4.4, y: 2.1, group: "Civic & Institutional", wikiFile: "Amartya Sen 2007.jpg", ideaNative: "সক্ষমতা দৃষ্টিভঙ্গি (Capability Approach) — অর্থনৈতিক প্রবৃদ্ধি নয়, মানুষের প্রকৃত স্বাধীনতাই উন্নয়নের মাপকাঠি।", ideaEn: "Capability Approach: Defines human development by people's substantive freedoms and health/education access rather than raw GDP.", logic: "Econ (-4.4): Welfare & social choice pioneer. Tech (+2.1): Views science and public reasoning as tools for human agency.", book: "Development as Freedom / The Idea of Justice", links: [{ label: "Harvard Profile", url: "https://scholar.harvard.edu/sen" }] },
+  { name: "Audrey Tang", nativeName: "唐鳳", country: "Taiwan", role: "Civic Hacker & Pluralist Democrat", x: -2.2, y: 7.5, group: "Civic & Institutional", wikiFile: "Audrey Tang 2020.jpg", ideaNative: "數位多元主義 (Plurality) — 透過開源協作與激進透明，讓人工智慧成為強化公民審議的公共財。", ideaEn: "Digital Plurality: Uses open-source tools, radical transparency, and deliberative tech to turn AI into civic public infrastructure.", logic: "Econ (-2.2): Digital commons & cooperative governance. Tech (+7.5): High optimism for open, participatory technology.", book: "Plurality: The Future of Collaborative Technology", links: [{ label: "X (@audreyt)", url: "https://x.com/audreyt" }, { label: "Plurality.net", url: "https://www.plurality.net/" }] },
+  { name: "Peter Singer", nativeName: "Peter Singer", country: "Australia", role: "Utilitarian Ethicist · Princeton", x: -3.6, y: 4.1, group: "Civic & Institutional", wikiFile: "Peter Singer 2017.jpg", ideaNative: "Expanding Moral Circle: Extending utilitarian impartiality across national borders, species, and future generations.", ideaEn: "Applies secular rational ethics to global poverty relief, animal welfare, and evidence-based philanthropy.", logic: "Econ (-3.6): Strong global redistribution ethics. Tech (+4.1): Supports bioethics and rational scientific progress.", book: "Animal Liberation / The Life You Can Save", links: [{ label: "X (@PeterSinger)", url: "https://x.com/PeterSinger" }] },
+  { name: "Daron Acemoglu", nativeName: "Daron Acemoğlu", country: "Turkey / USA", role: "Nobel Laureate Economist · MIT", x: -2.4, y: 2.4, group: "Civic & Institutional", wikiFile: "Daron Acemoglu 2019.jpg", ideaNative: "Kapsayıcı Kurumlar — Teknolojinin refahı yayması veya eşitsizliği büyütmesi siyasal kurumların tasarımına bağlıdır.", ideaEn: "Inclusive Institutions: Demonstrates that whether AI and automation enrich workers or oligarchs depends on democratic power balances.", logic: "Econ (-2.4): Regulated market capitalism with strong labor institutions. Tech (+2.4): Conditional optimism—warns against automation bias.", book: "Why Nations Fail / Power and Progress", links: [{ label: "X (@DAcemogluMIT)", url: "https://x.com/DAcemogluMIT" }] },
+  { name: "Kwame Anthony Appiah", nativeName: "Kwame Anthony Appiah", country: "Ghana / UK / USA", role: "Philosopher & Ethicist · NYU", x: -2.6, y: 1.0, group: "Civic & Institutional", wikiFile: "Kwame Anthony Appiah 2018.jpg", ideaNative: "Cosmopolitanism: Universal moral concern paired with respect for legitimate local cultural differences.", ideaEn: "Explores how global citizenship, moral identity, and cross-cultural dialogue sustain open pluralistic societies.", logic: "Econ (-2.6): Liberal egalitarian ethics. Tech (+1.0): Balanced humanist view of modernity.", book: "Cosmopolitanism / The Lies That Bind", links: [{ label: "X (@KAnthonyAppiah)", url: "https://x.com/KAnthonyAppiah" }] },
+  { name: "Yuk Hui", nativeName: "許煜", country: "Hong Kong / Netherlands", role: "Philosopher of Technology · Erasmus Univ.", x: -3.2, y: -0.7, group: "Civic & Institutional", wikiFile: "Yuk Hui.jpg", ideaNative: "宇宙技術 (Cosmotechnics) — 打破單一西方技術普遍主義，讓不同文明在宇宙觀與道德秩序中重新定位科技。", ideaEn: "Cosmotechnics: Challenges monotechnological Western universalism, urging plural cultural frameworks for AI and machines.", logic: "Econ (-3.2): Critiques global techno-capitalist homogeneity. Tech (-0.7): Neither Luddite nor accelerationist—seeks philosophical pluralization.", book: "The Question Concerning Technology in China", links: [{ label: "Bluesky", url: "https://bsky.app/profile/digitalobjects.bsky.social" }] },
+  { name: "Zeynep Tufekci", nativeName: "Zeynep Tüfekçi", country: "Turkey / USA", role: "Sociologist of Tech & Policy · Princeton", x: -3.0, y: -2.5, group: "Civic & Institutional", wikiFile: "Zeynep Tufekci 2017.jpg", ideaNative: "Algoritmik Kamusal Alan — Dijital platformların mimarisi toplumsal hareketleri hızlandırırken kurumsal güveni aşındırabiliyor.", ideaEn: "Analyzes how algorithmic feeds, social media incentives, and AI reshape public health, journalism, and democracy.", logic: "Econ (-3.0): Advocates public-interest regulation of tech giants. Tech (-2.5): Empirical critic of algorithmic attention economies.", book: "Twitter and Tear Gas", links: [{ label: "X (@zeynep)", url: "https://x.com/zeynep" }] },
+  { name: "Hiroki Azuma", nativeName: "東浩紀", country: "Japan", role: "Postmodern Philosopher & Critic", x: -1.3, y: 0.9, group: "Civic & Institutional", wikiFile: "Hiroki Azuma 2016.jpg", ideaNative: "観光客の哲学 — 大きな物語の終焉後、データベース消費と偶然の連帯を通じて開かれた公共圏を模索する。", ideaEn: "Philosophy of the Tourist: Explores networked democracy ('General Will 2.0') and pragmatic cosmopolitanism beyond rigid ideology.", logic: "Econ (-1.3): Pragmatic social-liberal centrist. Tech (+0.9): Engaged observer of internet subcultures and collective intelligence.", book: "Otaku / A Philosophy of the Tourist (観光客の哲学)", links: [{ label: "X (@hazuma)", url: "https://x.com/hazuma" }] },
+  { name: "Anne Applebaum", nativeName: "Anne Applebaum", country: "USA / Poland", role: "Historian & Geopolitical Analyst", x: 1.5, y: 1.8, group: "Civic & Institutional", wikiFile: "Anne Applebaum 2019.jpg", ideaNative: "Autocracy, Inc.: Modern authoritarian regimes operate as transnational financial and disinformation networks rather than isolated states.", ideaEn: "Documents the mechanics of modern autocracy, kleptocratic finance, and the defense of liberal democratic alliances.", logic: "Econ (+1.5): Pro-rule-of-law market democracy. Tech (+1.8): Highlights both democratic tools and state surveillance risks.", book: "Autocracy, Inc. / Twilight of Democracy", links: [{ label: "X (@anneapplebaum)", url: "https://x.com/anneapplebaum" }] },
+  { name: "Ian Bremmer", nativeName: "Ian Bremmer", country: "USA", role: "Political Scientist · Eurasia Group", x: 2.3, y: 2.6, group: "Civic & Institutional", wikiFile: "Ian Bremmer 2018.jpg", ideaNative: "G-Zero & Technopolar World: Global governance lacks a single hegemon while AI companies increasingly wield sovereign power.", ideaEn: "Analyzes geopolitical risk, US-China competition, and how tech platforms act as autonomous geopolitical actors.", logic: "Econ (+2.3): Pragmatic globalist capitalism. Tech (+2.6): Views AI as the decisive geopolitical battleground.", book: "The Power of Crisis / Us vs. Them", links: [{ label: "X (@ianbremmer)", url: "https://x.com/ianbremmer" }] },
+  { name: "David Deutsch", nativeName: "David Deutsch", country: "United Kingdom", role: "Quantum Physicist & Philosopher · Oxford", x: 4.2, y: 8.9, group: "Techno-Optimism", wikiFile: "David Deutsch.jpg", ideaNative: "The Beginning of Infinity: All evils are due to a lack of knowledge; good explanations unlock boundless progress.", ideaEn: "Argues that open scientific conjecture and criticism enable humanity to solve any physical or ecological problem.", logic: "Econ (+4.2): Pro-open-society commerce. Tech (+8.9): Foundational philosopher of unbounded scientific optimism.", book: "The Beginning of Infinity / The Fabric of Reality", links: [{ label: "X (@DavidDeutschOxf)", url: "https://x.com/DavidDeutschOxf" }] },
+  { name: "Kevin Kelly", nativeName: "Kevin Kelly", country: "USA", role: "Founding Executive Editor · WIRED", x: 5.2, y: 8.3, group: "Techno-Optimism", wikiFile: "Kevin Kelly 2016.jpg", ideaNative: "Protopia & The Technium: Technology acts as a seventh kingdom of life, generating incremental daily improvements ('protopia').", ideaEn: "Views technology as an evolutionary force expanding human choices, abundance, and long-term constructive optimism.", logic: "Econ (+5.2): Market-driven abundance. Tech (+8.3): Celebrates technological acceleration and collaborative AI.", book: "What Technology Wants / The Inevitable", links: [{ label: "X (@kevin2kelly)", url: "https://x.com/kevin2kelly" }] },
+  { name: "Steven Pinker", nativeName: "Steven Pinker", country: "Canada / USA", role: "Cognitive Psychologist · Harvard", x: 3.3, y: 7.6, group: "Techno-Optimism", wikiFile: "Steven Pinker 2018.jpg", ideaNative: "Enlightenment Now: Empirical data shows science, reason, and trade have dramatically reduced war, poverty, and disease.", ideaEn: "Defends Enlightenment rationality, free inquiry, and open commerce against both left-wing and right-wing fatalism.", logic: "Econ (+3.3): Liberal market capitalism with social safety nets. Tech (+7.6): High confidence in scientific and medical progress.", book: "Enlightenment Now / Rationality", links: [{ label: "X (@sapinker)", url: "https://x.com/sapinker" }] },
+  { name: "Kishore Mahbubani", nativeName: "Kishore Mahbubani", country: "Singapore", role: "Diplomat & Geopolitical Thinker · NUS", x: 3.4, y: 5.7, group: "Techno-Optimism", wikiFile: "Kishore Mahbubani 2013.jpg", ideaNative: "The Asian Century: Meritocracy, pragmatism, and technological modernization have lifted billions into the global middle class.", ideaEn: "Champions Asian economic dynamism, multilateral institutions, and pragmatic development over Western ideological dogma.", logic: "Econ (+3.4): State-guided free trade and meritocracy. Tech (+5.7): Strong advocate of infrastructure and tech modernization.", book: "Has China Won? / The Asian 21st Century", links: [{ label: "Official Website", url: "https://mahbubani.net/" }] },
+  { name: "Kaz Ataka", nativeName: "安宅和人", country: "Japan", role: "Data Scientist & Strategist · Keio Univ.", x: 4.8, y: 7.0, group: "Techno-Optimism", wikiFile: "Kazuto Ataka.jpg", ideaNative: "シン・ニホン — AI×データとグリーン技術を掛け合わせ、知的人材育成によって持続可能な未来社会を設計する。", ideaEn: "Shin-Nihon (New Japan): Proposes revitalizing society by combining AI, data science, and green tech with human creativity.", logic: "Econ (+4.8): Innovation-led market revitalization. Tech (+7.0): High optimism for AI and green transformation.", book: "Shin-Nihon (シン・ニホン) / Issue Driven", links: [{ label: "X (@kaz_ataka)", url: "https://x.com/kaz_ataka" }] },
+  { name: "Tyler Cowen", nativeName: "Tyler Cowen", country: "USA", role: "Economist · George Mason Univ.", x: 6.4, y: 6.8, group: "Techno-Optimism", wikiFile: "Tyler Cowen 2017.jpg", ideaNative: "Stubborn Attachments: Sustained economic growth and scientific innovation are moral imperatives for long-run human flourishing.", ideaEn: "Heterodox market economist championing productivity growth, talent discovery ('Emergent Ventures'), and AI acceleration.", logic: "Econ (+6.4): Classical-liberal market growth advocate. Tech (+6.8): Enthusiastic supporter of AI and biotech progress.", book: "The Great Stagnation / Stubborn Attachments", links: [{ label: "Marginal Revolution", url: "https://marginalrevolution.com/" }] },
+  { name: "Naval Ravikant", nativeName: "Naval Ravikant", country: "India / USA", role: "Entrepreneur & Angel Investor", x: 8.7, y: 7.4, group: "Conservative, Traditional & Libertarian", wikiFile: "Naval Ravikant.jpg", ideaNative: "Permissionless Leverage: Code and media allow individuals to scale wealth and freedom without gatekeepers.", ideaEn: "Silicon Valley libertarian emphasizing equity ownership, voluntary exchange, and individual leverage via software.", logic: "Econ (+8.7): Pure free-market libertarian. Tech (+7.4): Views code and AI as ultimate tools for individual autonomy.", book: "The Almanack of Naval Ravikant", links: [{ label: "X (@naval)", url: "https://x.com/naval" }] },
+  { name: "Wael Hallaq", nativeName: "وائل حلاق (Wael Hallaq)", country: "Palestine / Canada / USA", role: "Scholar of Islamic Law & Ethics · Columbia", x: 2.3, y: -7.2, group: "Conservative, Traditional & Libertarian", wikiFile: "Wael Hallaq.jpg", ideaNative: "الدولة المستحيلة — نقد الحداثة والدولة القومية والتكنولوجيا الأداتية في مقابل الأخلاق المجتمعية المستقلة.", ideaEn: "The Impossible State: Critiques the modern sovereign state and instrumental technology as incompatible with moral self-governance.", logic: "Econ (+2.3): Favors decentralized community property over state capitalism. Tech (-7.2): Deep philosophical critique of modern instrumental technocracy.", book: "The Impossible State / Restating Orientalism", links: [{ label: "Columbia Profile", url: "https://mesaas.columbia.edu/faculty-directory/wael-hallaq/" }] },
+  { name: "Iain McGilchrist", nativeName: "Iain McGilchrist", country: "United Kingdom", role: "Psychiatrist, Neuroscientist & Philosopher", x: 4.1, y: -3.4, group: "Conservative, Traditional & Libertarian", wikiFile: "Iain McGilchrist 2016.jpg", ideaNative: "The Master and His Emissary: Modern technocracy over-empowers the analytical left brain while blinding us to holistic wisdom.", ideaEn: "Argues Western civilization is dominated by reductionist, bureaucratic left-hemisphere thinking at the expense of embodied meaning.", logic: "Econ (+4.1): Skeptical of central bureaucratic planning. Tech (-3.4): Warns against algorithmic reductionism.", book: "The Master and His Emissary / The Matter With Things", links: [{ label: "Channel McGilchrist", url: "https://channelmcgilchrist.com/" }] },
+  { name: "Patrick Deneen", nativeName: "Patrick Deneen", country: "USA", role: "Post-Liberal Political Theorist · Notre Dame", x: 4.8, y: -7.5, group: "Conservative, Traditional & Libertarian", wikiFile: "Patrick Deneen.jpg", ideaNative: "Why Liberalism Failed: Hyper-individualism and rootless technocratic elites dissolve family, local community, and shared virtue.", ideaEn: "Critiques both free-market atomization and managerial technocracy, advocating local civic traditions and common-good politics.", logic: "Econ (+4.8): Communitarian localism (critical of global corporatism). Tech (-7.5): Skeptical of rootless technological disruption.", book: "Why Liberalism Failed / Regime Change", links: [{ label: "Substack", url: "https://substack.com/@patrickjdeneen" }] },
+  { name: "Nassim Nicholas Taleb", nativeName: "نسيم نقولا طالب (Nassim Taleb)", country: "Lebanon / USA", role: "Risk Scholar & Statistician ('Incerto')", x: 5.9, y: -4.6, group: "Conservative, Traditional & Libertarian", wikiFile: "Nassim Nicholas Taleb 2012.jpg", ideaNative: "Antifragility & Skin in the Game: Complex centralized systems fail catastrophically; resilience requires localism and personal accountability.", ideaEn: "Critiques fragile globalized finance, ivory-tower planners, and debt; champions decentralized markets and ancient heuristics.", logic: "Econ (+5.9): Decentralized localist market advocate. Tech (-4.6): Distrusts fragile mega-systems and hubristic engineering.", book: "Antifragile / The Black Swan / Skin in the Game", links: [{ label: "X (@nntaleb)", url: "https://x.com/nntaleb" }] },
+  { name: "Jordan B. Peterson", nativeName: "Jordan B. Peterson", country: "Canada", role: "Clinical Psychologist & Cultural Critic", x: 6.6, y: -6.4, group: "Conservative, Traditional & Libertarian", wikiFile: "Jordan Peterson 2018.jpg", ideaNative: "Maps of Meaning: Individual responsibility, voluntary competence hierarchies, and ancestral stories anchor order against ideological chaos.", ideaEn: "Defends classical liberal individualism, Judeo-Christian traditions, and free speech against collectivist social engineering.", logic: "Econ (+6.6): Classical liberal / anti-Marxist. Tech (-6.4): Emphasizes ancient psychological traditions over utopian social engineering.", book: "Maps of Meaning / 12 Rules for Life", links: [{ label: "X (@jordanbpeterson)", url: "https://x.com/jordanbpeterson" }] },
+  { name: "Thomas Sowell", nativeName: "Thomas Sowell", country: "USA", role: "Economist & Social Theorist · Hoover Inst.", x: 8.6, y: -5.4, group: "Conservative, Traditional & Libertarian", wikiFile: "Thomas Sowell 2005.jpg", ideaNative: "A Conflict of Visions: Because human knowledge is dispersed and flawed, market prices outperform top-down intellectual planners.", ideaEn: "Contrasts the 'Constrained Vision' (relying on markets and evolved traditions) with the 'Unconstrained Vision' of central planners.", logic: "Econ (+8.6): Staunch free-market & price-system economist. Tech (-5.4): Skeptical of technocratic social planning.", book: "A Conflict of Visions / Basic Economics", links: [{ label: "Official Site", url: "https://www.tsowell2.com/" }] },
+  { name: "Brian Greene", nativeName: "Brian Greene", country: "USA", role: "Theoretical Physicist · Columbia Univ.", x: 0.6, y: 5.0, group: "Science, Mind & Macro-History", wikiFile: "Brian Greene 2019.jpg", ideaNative: "Until the End of Time: Exploring string theory, cosmic entropy, and how conscious minds create meaning in a physical universe.", ideaEn: "Bridges fundamental physics and cosmology with human reflection on mortality, art, and scientific discovery.", logic: "Econ (+0.6): Non-partisan scientist. Tech (+5.0): Celebrates fundamental physics and cosmic inquiry.", book: "The Elegant Universe / Until the End of Time", links: [{ label: "X (@bgreene)", url: "https://x.com/bgreene" }] },
+  { name: "Andrew Huberman", nativeName: "Andrew Huberman", country: "USA", role: "Neuroscientist · Stanford Medicine", x: 2.5, y: 4.5, group: "Science, Mind & Macro-History", wikiFile: "Andrew Huberman 2023.jpg", ideaNative: "Behavioral Neurobiology: Leveraging light, sleep, stress, and neuroplasticity protocols to optimize human agency.", ideaEn: "Translates peer-reviewed neuroscience and physiology into practical tools for focus, mental health, and physical resilience.", logic: "Econ (+2.5): Individual self-optimization focus. Tech (+4.5): Pro-biomedical science and health tools.", book: "Protocols (Huberman Lab)", links: [{ label: "X (@hubermanlab)", url: "https://x.com/hubermanlab" }] },
+  { name: "Kevin Mitchell", nativeName: "Kevin Mitchell", country: "Ireland", role: "Neurogeneticist · Trinity College Dublin", x: 0.0, y: 3.4, group: "Science, Mind & Macro-History", wikiFile: "Kevin Mitchell neuroscientist.jpg", ideaNative: "Free Agents: Evolution endowed living organisms with genuine causal agency—we are not mere puppets of genes or physics.", ideaEn: "Studies developmental neurobiology and defends biological free will against hard determinism.", logic: "Econ (0.0): Purely scientific/philosophical focus. Tech (+3.4): Grounded evolutionary biology perspective.", book: "Free Agents / Innate", links: [{ label: "Wiring the Brain Blog", url: "https://www.wiringthebrain.com/" }] },
+  { name: "Yuval Noah Harari", nativeName: "יובל נח הררי (Yuval Noah Harari)", country: "Israel", role: "Macro-Historian · Hebrew Univ.", x: -1.4, y: 0.1, group: "Science, Mind & Macro-History", wikiFile: "Yuval Noah Harari 2017.jpg", ideaNative: "סאפיינס / נקסוס — סיפורים משותפים איחדו את האנושות, אך בינה מלאכותית מאיימת לחטוף את רשתות המידע שלנו.", ideaEn: "Sapiens & Nexus: Traces how shared myths built civilization and warns that alien AI agents could hijack human information networks.", logic: "Econ (-1.4): Liberal humanist warning of AI inequality. Tech (+0.1): Balanced between awe at biotech/AI and existential caution.", book: "Sapiens / Nexus", links: [{ label: "X (@harari_yuval)", url: "https://x.com/harari_yuval" }] },
+  { name: "Peter Turchin", nativeName: "Пётр Турчин (Peter Turchin)", country: "Russia / USA", role: "Complexity Scientist ('Cliodynamics')", x: -1.9, y: -1.1, group: "Science, Mind & Macro-History", wikiFile: "Peter Turchin.jpg", ideaNative: "Клиодинамика (Cliodynamics) — Перепроизводство элит и падение уровня жизни запускают циклы политической нестабильности.", ideaEn: "Cliodynamics: Uses historical data science to show how wealth inequality and 'elite overproduction' trigger state crises.", logic: "Econ (-1.9): Empirically highlights wealth concentration risks. Tech (-1.1): Analytical systems modeler rather than techno-utopian.", book: "End Times / Ages of Discord", links: [{ label: "X (@Peter_Turchin)", url: "https://x.com/Peter_Turchin" }] },
+  { name: "Ichiro Kishimi", nativeName: "岸見一郎", country: "Japan", role: "Philosopher & Adlerian Psychologist", x: -1.7, y: -2.2, group: "Science, Mind & Macro-History", wikiFile: "Ichiro Kishimi.jpg", ideaNative: "課題の分離と共同体感覚 — 他者の期待から自由になり、縦の関係ではなく横の連帯によって幸福を見出す。", ideaEn: "Separation of Tasks & Community Feeling: Adlerian philosophy emphasizing horizontal human equality and present-focused courage.", logic: "Econ (-1.7): Egalitarian horizontal community ethics. Tech (-2.2): Humanistic interpersonal focus over technological metrics.", book: "The Courage to Be Disliked (嫌われる勇気)", links: [{ label: "X (@kishimi)", url: "https://x.com/kishimi" }] }
+];
+
 let THINKERS = [];
 let nodeElements = [];
 const photoCache = new Map();
@@ -188,6 +343,19 @@ const filtersEl = document.getElementById("filters");
 const nodesLayer = document.getElementById("nodes-layer");
 const drawer = document.getElementById("drawer");
 
+// Keep canvas positioned cleanly below the toolbar regardless of screen width wrapping
+function syncCanvasTopOffset() {
+  const topbar = document.getElementById("topbar");
+  const wrap = document.getElementById("canvas-wrap");
+  if (topbar && wrap) {
+    const h = topbar.getBoundingClientRect().height;
+    wrap.style.top = `${Math.ceil(h + 14)}px`;
+    drawer.style.top = `${Math.ceil(h + 20)}px`;
+  }
+}
+window.addEventListener("resize", syncCanvasTopOffset);
+
+// Build Group Filter Pills
 Object.entries(GROUPS).forEach(([group, color]) => {
   const pill = document.createElement("div");
   pill.className = "pill";
@@ -199,6 +367,11 @@ Object.entries(GROUPS).forEach(([group, color]) => {
   };
   filtersEl.appendChild(pill);
 });
+
+function computePriority(obj) {
+  const anchors = ["Kohei Saito", "David Deutsch", "Audrey Tang", "Jordan B. Peterson", "Daron Acemoglu", "Nassim Nicholas Taleb", "Yuval Noah Harari", "Steven Pinker"];
+  return Math.hypot(obj.x, obj.y) + (anchors.includes(obj.name) ? 4 : 0);
+}
 
 function getFormattedName(fullName, zoomLevel) {
   const clean = (fullName || "").trim();
@@ -222,7 +395,7 @@ async function fetchWikiThumbnail(lang, title) {
   return data?.query?.pages?.[0]?.thumbnail?.source || null;
 }
 
-// 2. Wikidata P18 Image Fallback (when Wikipedia article exists without infobox image)
+// 2. Wikidata P18 Image Fallback
 async function fetchWikidataImage(title) {
   const wdUrl = `https://www.wikidata.org/w/api.php?action=wbgetentities&sites=enwiki&titles=${encodeURIComponent(title)}&props=claims&format=json&origin=*`;
   const res = await fetch(wdUrl);
@@ -234,7 +407,7 @@ async function fetchWikidataImage(title) {
   return `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(p18)}?width=360`;
 }
 
-// 3. Extract fallback avatar URL from thinker's social/blog links (X, Bluesky, Substack, domain)
+// 3. Social / Domain Avatar Fallback
 function buildSocialFallbackUrls(thinker) {
   const urls = [];
   if (thinker.wikiFile) {
@@ -264,7 +437,6 @@ function buildSocialFallbackUrls(thinker) {
   return urls;
 }
 
-// Build prioritized candidate list of portrait URLs across Wikipedia, Wikidata, Sheet & Web
 async function resolvePortraitCandidates(thinker) {
   if (photoCache.has(thinker.name)) return photoCache.get(thinker.name);
   const overrides = WIKI_TITLES[thinker.name] || {};
@@ -299,19 +471,15 @@ async function resolvePortraitCandidates(thinker) {
   return found;
 }
 
-// Face-centering algorithm: uses browser FaceDetector when available, with portrait aspect-ratio fallback
 async function centerFaceInAvatar(imgEl) {
   const w = imgEl.naturalWidth || 1;
   const h = imgEl.naturalHeight || 1;
   const aspect = h / w;
 
-  // Smart default framing before/without FaceDetector:
-  // Vertical portraits (aspect > 1.1) place eyes around 20-26% from top; landscape/square around 35%
   let posX = 50;
   let posY = aspect > 1.15 ? 20 : (aspect < 0.85 ? 40 : 28);
   imgEl.style.objectPosition = `${posX}% ${posY}%`;
 
-  // Use Chromium's built-in FaceDetector API if supported & image allows pixel reading
   if ("FaceDetector" in window) {
     try {
       const detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
@@ -319,26 +487,25 @@ async function centerFaceInAvatar(imgEl) {
       if (faces && faces.length > 0) {
         const box = faces[0].boundingBox;
         const faceCenterX = ((box.x + box.width / 2) / w) * 100;
-        // Aim slightly above exact nose/mouth center so hair/forehead & chin frame evenly in the circle
         const faceCenterY = ((box.y + box.height * 0.46) / h) * 100;
         posX = Math.max(10, Math.min(90, faceCenterX));
         posY = Math.max(8, Math.min(85, faceCenterY));
         imgEl.style.objectPosition = `${posX.toFixed(1)}% ${posY.toFixed(1)}%`;
 
-        // Gently zoom in if the detected face occupies a very small portion of a wide photo
         const faceCoverage = Math.max(box.width / w, box.height / h);
         if (faceCoverage < 0.28) {
           imgEl.style.transformOrigin = `${posX.toFixed(1)}% ${posY.toFixed(1)}%`;
           imgEl.style.transform = "scale(1.35)";
         }
       }
-    } catch (_) {
-      // Cross-origin fallback already applied above
-    }
+    } catch (_) {}
   }
 }
 
 function parseCSV(text) {
+  if (!text || text.trim().startsWith("<!DOCTYPE") || text.trim().startsWith("<html")) {
+    throw new Error("Received HTML instead of CSV");
+  }
   const rows = [];
   let row = [], cell = "", inQuotes = false;
   for (let i = 0; i < text.length; i++) {
@@ -354,34 +521,74 @@ function parseCSV(text) {
     } else { cell += ch; }
   }
   if (cell !== "" || row.length > 0) { row.push(cell.trim()); rows.push(row); }
-  const headers = rows[0];
-  return rows.slice(1).map(r => {
+  if (rows.length < 2) throw new Error("CSV has no data rows");
+
+  const headers = rows[0].map(h => h.trim());
+  const parsed = rows.slice(1).map(r => {
     const obj = {};
     headers.forEach((h, idx) => obj[h] = r[idx] || "");
-    obj.x = parseFloat(obj.x) || 0;
-    obj.y = parseFloat(obj.y) || 0;
-    obj.priority = Math.hypot(obj.x, obj.y) + (["Kohei Saito", "David Deutsch", "Audrey Tang", "Jordan B. Peterson", "Daron Acemoglu", "Nassim Nicholas Taleb", "Yuval Noah Harari", "Steven Pinker"].includes(obj.name) ? 4 : 0);
+    obj.x = parseFloat(obj.x);
+    obj.y = parseFloat(obj.y);
+    if (Number.isNaN(obj.x)) obj.x = 0;
+    if (Number.isNaN(obj.y)) obj.y = 0;
+    obj.priority = computePriority(obj);
     obj.links = obj.links ? obj.links.split(";").map(pair => {
       const [label, url] = pair.split("|").map(s => s.trim());
       return { label: label || "Link", url: url || "#" };
     }) : [];
     return obj;
-  });
+  }).filter(t => t.name && t.name.trim().length > 0);
+
+  if (parsed.length === 0) throw new Error("No valid thinker rows parsed");
+  return parsed;
+}
+
+// Fetch with timeout helper
+async function fetchWithTimeout(url, ms = 6500) {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), ms);
+  try {
+    const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
+    clearTimeout(id);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.text();
+  } catch (err) {
+    clearTimeout(id);
+    throw err;
+  }
 }
 
 async function loadData() {
   const statusEl = document.getElementById("status");
-  statusEl.textContent = "Syncing Sheet...";
-  try {
-    const res = await fetch(SHEET_CSV_URL + (SHEET_CSV_URL.includes("?") ? "&" : "?") + "t=" + Date.now());
-    const csvText = await res.text();
-    THINKERS = parseCSV(csvText);
-    statusEl.textContent = `${THINKERS.length} Thinkers Synced`;
+  // Render built-in 40 thinkers immediately so the canvas is never empty even for 1ms
+  if (THINKERS.length === 0) {
+    THINKERS = FALLBACK_THINKERS.map(t => ({ ...t, priority: computePriority(t) }));
     renderNodes();
-  } catch (err) {
-    statusEl.textContent = "Check Sheet CSV URL";
-    console.error(err);
   }
+
+  statusEl.textContent = "Syncing Sheet...";
+  const targetUrl = SHEET_CSV_URL + (SHEET_CSV_URL.includes("?") ? "&" : "?") + "t=" + Date.now();
+  const endpoints = [
+    targetUrl,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+    `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
+  ];
+
+  for (const endpoint of endpoints) {
+    try {
+      const csvText = await fetchWithTimeout(endpoint, 6000);
+      const parsed = parseCSV(csvText);
+      THINKERS = parsed;
+      statusEl.textContent = `${THINKERS.length} Thinkers Synced`;
+      renderNodes();
+      return;
+    } catch (_) {
+      // Try next endpoint
+    }
+  }
+
+  // Keep built-in dataset active if live Sheet fetch is blocked by sandbox/network
+  statusEl.textContent = `${THINKERS.length} Thinkers (Local Cache)`;
 }
 
 function getInitials(name) {
@@ -482,4 +689,201 @@ function updateAdaptiveLabels() {
   const qBL = document.getElementById("q-bl");
   const qBR = document.getElementById("q-br");
 
-  qTL.textContent = briefAxes ? "CIVIC PROGRESSIVE" : "
+  qTL.textContent = briefAxes ? "CIVIC PROGRESSIVE" : "CIVIC & TECHNO-PROGRESSIVISM";
+  qTR.textContent = briefAxes ? "TECHNO-CAPITALIST" : "TECHNO-CAPITALIST ACCELERATION";
+  qBL.textContent = briefAxes ? "DEGROWTH LEFT" : "DEGROWTH & POSTCOLONIAL LEFT";
+  qBR.textContent = briefAxes ? "TRADITIONAL / MARKET" : "LOCALIST, TRADITIONAL & MARKET SKEPTICS";
+
+  [qTL, qTR, qBL, qBR].forEach(el => {
+    el.setAttribute("font-size", quadFontSize);
+    el.setAttribute("opacity", scale > 2.2 ? "0.25" : "0.82");
+  });
+  qTL.setAttribute("y", -542 + quadFontSize * 1.25);
+  qTR.setAttribute("y", -542 + quadFontSize * 1.25);
+  qBL.setAttribute("y", 542 - quadFontSize * 0.45);
+  qBR.setAttribute("y", 542 - quadFontSize * 0.45);
+
+  const labelFontSize = Math.max(3.2, Math.min(22, 11.5 * invScale));
+  const subFontSize = labelFontSize * 0.8;
+  const labelHalo = Math.max(0.8, 3.0 * invScale);
+  const occupiedBoxes = [];
+  const hideAllLabels = scale < 0.44;
+
+  nodeElements.forEach(item => {
+    const { thinker, cx, cy, ring, dot, label, subLabel, isMatched, isSearching } = item;
+
+    dot.setAttribute("r", dotR);
+    dot.setAttribute("stroke-width", strokeW);
+    ring.setAttribute("r", ringR);
+    ring.setAttribute("stroke-width", strokeW);
+
+    if (!isMatched || (hideAllLabels && !isSearching)) {
+      label.style.display = "none";
+      subLabel.style.display = "none";
+      return;
+    }
+
+    const displayText = isSearching ? thinker.name : getFormattedName(thinker.name, scale);
+    label.textContent = displayText;
+    label.setAttribute("font-size", labelFontSize);
+    label.setAttribute("stroke-width", labelHalo);
+    label.setAttribute("y", cy - ringR - labelFontSize * 0.35);
+
+    const estWidth = displayText.length * labelFontSize * 0.56 + labelFontSize * 0.6;
+    const estHeight = labelFontSize * 1.25;
+    const box = {
+      left: cx - estWidth / 2,
+      right: cx + estWidth / 2,
+      top: (cy - ringR - labelFontSize * 0.35) - estHeight * 0.85,
+      bottom: (cy - ringR - labelFontSize * 0.35) + estHeight * 0.25
+    };
+
+    const overlaps = !isSearching && occupiedBoxes.some(b =>
+      !(box.right < b.left || box.left > b.right || box.bottom < b.top || box.top > b.bottom)
+    );
+
+    if (overlaps) {
+      label.style.display = "none";
+      subLabel.style.display = "none";
+    } else {
+      label.style.display = "block";
+      occupiedBoxes.push(box);
+
+      if (scale >= 1.85) {
+        subLabel.textContent = thinker.country;
+        subLabel.setAttribute("font-size", subFontSize);
+        subLabel.setAttribute("stroke-width", labelHalo * 0.8);
+        subLabel.setAttribute("y", cy + ringR + subFontSize * 1.05);
+        subLabel.style.display = "block";
+      } else {
+        subLabel.style.display = "none";
+      }
+    }
+  });
+}
+
+function loadAndCenterAvatar(candidates, containerEl, initials) {
+  let idx = 0;
+  function tryNext() {
+    if (idx >= candidates.length) {
+      containerEl.textContent = initials;
+      return;
+    }
+    const url = candidates[idx++];
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.alt = "Portrait";
+    img.onload = async () => {
+      containerEl.innerHTML = "";
+      containerEl.appendChild(img);
+      await centerFaceInAvatar(img);
+    };
+    img.onerror = () => {
+      const plainImg = new Image();
+      plainImg.alt = "Portrait";
+      plainImg.onload = () => {
+        containerEl.innerHTML = "";
+        containerEl.appendChild(plainImg);
+        centerFaceInAvatar(plainImg);
+      };
+      plainImg.onerror = tryNext;
+      plainImg.src = url;
+    };
+    img.src = url;
+  }
+  tryNext();
+}
+
+async function openDrawer(t) {
+  const color = GROUPS[t.group] || "#38bdf8";
+  const displayName = (t.nativeName && t.nativeName !== t.name) ? `${t.name} (${t.nativeName})` : t.name;
+  const initials = getInitials(t.name);
+
+  drawer.innerHTML = `
+    <div class="drawer-header">
+      <div class="avatar-wrap" id="drawer-avatar" style="border-color:${color}">${initials}</div>
+      <div>
+        <div style="font-size:15.5px;font-weight:700;">${displayName}</div>
+        <div style="font-size:12px;color:#94a3b8;">${t.role} · <strong>${t.country}</strong></div>
+      </div>
+      <button type="button" class="close-btn" onclick="drawer.classList.remove('open')">×</button>
+    </div>
+    <div class="badge" style="background:${color}26;color:${color}">${t.group}</div>
+    <div class="coords-box">
+      <div><strong>Coordinates:</strong> Econ ${t.x > 0 ? "+" + t.x : t.x} | Tech/Prog ${t.y > 0 ? "+" + t.y : t.y}</div>
+      <div style="margin-top:4px;color:#94a3b8;"><strong>Scoring Basis:</strong> ${t.logic}</div>
+    </div>
+    <div class="idea-card" style="border-left-color:${color}">
+      <div class="native-text">${t.ideaNative}</div>
+      <div class="en-text">${t.ideaEn}</div>
+    </div>
+    <div class="book"><strong>Key Works:</strong> <em>${t.book}</em></div>
+    <div class="links">
+      ${t.links.map(l => `<a class="link-btn" href="${l.url}" target="_blank" rel="noopener noreferrer">${l.label} ↗</a>`).join("")}
+    </div>
+  `;
+  drawer.classList.add("open");
+
+  const candidates = await resolvePortraitCandidates(t);
+  const avEl = document.getElementById("drawer-avatar");
+  if (avEl) loadAndCenterAvatar(candidates, avEl, initials);
+}
+
+// Zoom & Pan Engine
+let scale = 1, tx = 0, ty = 0, dragging = false, sx = 0, sy = 0;
+const wrap = document.getElementById("canvas-wrap");
+const svg = document.getElementById("canvas");
+const vp = document.getElementById("viewport");
+
+function updateTransform() {
+  vp.setAttribute("transform", `translate(${tx} ${ty}) scale(${scale})`);
+  updateAdaptiveLabels();
+}
+function applyZoom(factor) {
+  scale = Math.min(7, Math.max(0.35, +(scale * factor).toFixed(4)));
+  updateTransform();
+}
+function resetView() {
+  scale = 1; tx = 0; ty = 0;
+  updateTransform();
+}
+
+document.getElementById("btn-zoom-in").addEventListener("click", (e) => { e.stopPropagation(); applyZoom(1.3); });
+document.getElementById("btn-zoom-out").addEventListener("click", (e) => { e.stopPropagation(); applyZoom(0.77); });
+document.getElementById("btn-reset").addEventListener("click", (e) => { e.stopPropagation(); resetView(); });
+document.getElementById("btn-refresh").addEventListener("click", (e) => { e.stopPropagation(); photoCache.clear(); loadData(); });
+document.getElementById("search").addEventListener("input", renderNodes);
+
+wrap.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  applyZoom(e.deltaY < 0 ? 1.12 : 0.89);
+}, { passive: false });
+
+wrap.addEventListener("pointerdown", (e) => {
+  if (e.target.closest(".node")) return;
+  dragging = true;
+  sx = e.clientX - tx;
+  sy = e.clientY - ty;
+  wrap.setPointerCapture(e.pointerId);
+});
+wrap.addEventListener("pointermove", (e) => {
+  if (!dragging) return;
+  tx = e.clientX - sx;
+  ty = e.clientY - sy;
+  vp.setAttribute("transform", `translate(${tx} ${ty}) scale(${scale})`);
+});
+wrap.addEventListener("pointerup", (e) => {
+  dragging = false;
+  try { wrap.releasePointerCapture(e.pointerId); } catch (_) {}
+});
+svg.addEventListener("click", (e) => {
+  if (!e.target.closest(".node")) drawer.classList.remove("open");
+});
+
+window.onload = function () {
+  syncCanvasTopOffset();
+  loadData();
+};
+</script>
+</body>
+</html>
