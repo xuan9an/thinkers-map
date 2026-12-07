@@ -1,723 +1,797 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Thinkers 2D Ideological Distribution Map</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      overscroll-behavior: none;
-      touch-action: none;
-    }
-    svg text {
-      user-select: none;
-      -webkit-user-select: none;
-    }
-    .node-group {
-      cursor: pointer;
-      transition: opacity 0.2s ease;
-    }
-    .node-circle {
-      transition: r 0.18s ease, stroke-width 0.18s ease, filter 0.18s ease;
-    }
-    .node-group:hover .node-circle {
-      filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.45));
-    }
-    /* Custom subtle scrollbars for filter legend on small screens */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Thinkers 2D Ideological Map (35 Members)</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: rgba(15, 23, 42, 0.92);
+    --border: #1e293b;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+  /* Top Toolbar */
+  #topbar {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+  }
+  #search {
+    background: #0f172a;
+    border: 1px solid #334155;
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    width: 180px;
+  }
+  #search:focus { outline: none; border-color: var(--accent); }
+  .btn {
+    background: #1e293b;
+    color: var(--text);
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .btn:hover { background: #334155; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    cursor: pointer;
+    border: 1px solid #334155;
+    background: #0f172a;
+    transition: 0.15s;
+  }
+  .pill.inactive { opacity: 0.38; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  /* Profile Drawer */
+  #drawer {
+    position: fixed;
+    top: 76px;
+    right: 14px;
+    width: 340px;
+    max-width: calc(100vw - 28px);
+    max-height: calc(100vh - 96px);
+    overflow-y: auto;
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 18px;
+    z-index: 25;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+    display: none;
+    user-select: text;
+  }
+  #drawer.open { display: block; }
+  .drawer-header {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .avatar-wrap {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 2px solid #475569;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 18px;
+    background: #1e293b;
+  }
+  .avatar-wrap img { width: 100%; height: 100%; object-fit: cover; }
+  .close-btn {
+    margin-left: auto;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 20px;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .coords {
+    display: flex;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--muted);
+    background: #0f172a;
+    padding: 7px 10px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+  }
+  .bio { font-size: 13.5px; line-height: 1.55; color: #e2e8f0; margin-bottom: 10px; }
+  .book { font-size: 12.5px; color: #cbd5e1; margin-bottom: 14px; }
+  .links { display: flex; flex-wrap: wrap; gap: 7px; }
+  .link-btn {
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 7px;
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    transition: 0.15s;
+  }
+  .link-btn:hover { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
+
+  svg { width: 100vw; height: 100vh; cursor: grab; display: block; }
+  svg:active { cursor: grabbing; }
+  .node { cursor: pointer; transition: opacity 0.2s; }
+  .node:hover circle.ring { stroke-opacity: 0.9; }
+</style>
 </head>
-<body class="bg-slate-950 text-slate-100 h-screen w-screen overflow-hidden flex flex-col">
+<body>
 
-  <!-- Top Header & Controls Bar -->
-  <header class="z-20 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-3 py-2.5 sm:px-5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
-    <div class="flex items-center gap-2.5">
-      <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></div>
-      <div>
-        <h1 class="text-sm sm:text-base font-semibold tracking-tight text-slate-100 leading-tight">
-          Thinkers Ideological Map
-        </h1>
-        <p class="text-[11px] text-slate-400 hidden sm:block">
-          26 Curated X List Members · 2D Vector Space
-        </p>
-      </div>
+<div id="topbar">
+  <input id="search" type="text" placeholder="Search thinker or topic..." />
+  <button class="btn" onclick="zoom(1.25)">Zoom +</button>
+  <button class="btn" onclick="zoom(0.8)">Zoom −</button>
+  <button class="btn" onclick="resetView()">Reset</button>
+  <div id="filters" style="display:flex;flex-wrap:wrap;gap:5px;margin-left:4px;"></div>
+</div>
+
+<div id="drawer">
+  <div class="drawer-header">
+    <div class="avatar-wrap" id="d-avatar"></div>
+    <div>
+      <div id="d-name" style="font-size:16px;font-weight:700;"></div>
+      <div id="d-role" style="font-size:12px;color:#94a3b8;"></div>
     </div>
-
-    <!-- Search & Zoom Controls -->
-    <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
-      <!-- Search Input -->
-      <div class="relative w-36 sm:w-52">
-        <input
-          id="searchInput"
-          type="text"
-          placeholder="Find thinker..."
-          aria-label="Search thinkers"
-          class="w-full bg-slate-800/90 border border-slate-700 text-slate-100 placeholder-slate-400 text-xs sm:text-sm rounded-lg pl-8 pr-6 py-1.5 focus:outline-none focus:ring-2 focus:ring-sky-500/60 focus:border-sky-500 transition"
-        />
-        <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <circle cx="11" cy="11" r="8"></circle>
-          <path d="m21 21-4.3-4.3"></path>
-        </svg>
-        <button
-          id="clearSearchBtn"
-          title="Clear search"
-          class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 text-xs font-bold"
-        >
-          ✕
-        </button>
-      </div>
-
-      <!-- Zoom Buttons -->
-      <div class="flex items-center bg-slate-800/90 border border-slate-700 rounded-lg p-0.5">
-        <button
-          id="zoomOutBtn"
-          title="Zoom Out"
-          class="px-2.5 py-1 text-xs sm:text-sm font-semibold text-slate-200 hover:bg-slate-700 rounded-md transition active:scale-95"
-        >
-          −
-        </button>
-        <span id="zoomReadout" class="px-1.5 text-[11px] font-mono text-slate-400 min-w-[42px] text-center">
-          100%
-        </span>
-        <button
-          id="zoomInBtn"
-          title="Zoom In"
-          class="px-2.5 py-1 text-xs sm:text-sm font-semibold text-slate-200 hover:bg-slate-700 rounded-md transition active:scale-95"
-        >
-          +
-        </button>
-        <div class="w-px h-4 bg-slate-700 mx-0.5"></div>
-        <button
-          id="resetBtn"
-          title="Reset View"
-          class="px-2.5 py-1 text-xs font-medium text-sky-400 hover:bg-slate-700 rounded-md transition active:scale-95"
-        >
-          Reset
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Interactive Cluster Filter Legend Bar -->
-  <div class="z-20 bg-slate-900/75 backdrop-blur-sm border-b border-slate-800/80 px-3 py-2 sm:px-5 flex items-center gap-2 overflow-x-auto no-scrollbar">
-    <span class="text-[11px] font-medium text-slate-400 shrink-0">Clusters:</span>
-    <div id="legendContainer" class="flex items-center gap-1.5 shrink-0"></div>
+    <button class="close-btn" onclick="closeDrawer()">×</button>
   </div>
+  <div id="d-badge" class="badge"></div>
+  <div id="d-coords" class="coords"></div>
+  <div id="d-bio" class="bio"></div>
+  <div id="d-book" class="book"></div>
+  <div id="d-links" class="links"></div>
+</div>
 
-  <!-- Main Interactive Vector Viewport -->
-  <main id="viewportContainer" class="relative flex-1 w-full h-full overflow-hidden bg-slate-950 select-none">
-    <!-- Subtle radial vignette -->
-    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(30,41,59,0.35)_0%,rgba(2,6,23,0.9)_100%)]"></div>
+<svg id="canvas" viewBox="-620 -580 1240 1160">
+  <defs>
+    <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
+      <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#1e293b" stroke-width="0.8"/>
+    </pattern>
+  </defs>
+  <g id="viewport">
+    <rect x="-540" y="-540" width="1080" height="1080" fill="url(#grid)" rx="12" />
+    <!-- Subtle Quadrant Tints -->
+    <rect x="-540" y="-540" width="540" height="540" fill="#3b82f6" fill-opacity="0.04" />
+    <rect x="0" y="-540" width="540" height="540" fill="#22c55e" fill-opacity="0.04" />
+    <rect x="-540" y="0" width="540" height="540" fill="#ef4444" fill-opacity="0.04" />
+    <rect x="0" y="0" width="540" height="540" fill="#f97316" fill-opacity="0.04" />
 
-    <!-- Vector SVG Canvas -->
-    <svg id="mapSvg" class="w-full h-full cursor-grab active:cursor-grabbing block">
-      <defs>
-        <!-- Fine Grid Pattern -->
-        <pattern id="minorGrid" width="50" height="50" patternUnits="userSpaceOnUse">
-          <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#1e293b" stroke-width="0.75" />
-        </pattern>
-        <pattern id="majorGrid" width="250" height="250" patternUnits="userSpaceOnUse">
-          <rect width="250" height="250" fill="url(#minorGrid)" />
-          <path d="M 250 0 L 0 0 0 250" fill="none" stroke="#334155" stroke-width="1.25" />
-        </pattern>
-        <!-- Glow Filter for Highlighted Nodes -->
-        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="4" result="coloredBlur" />
-          <feMerge>
-            <feMergeNode in="coloredBlur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
+    <!-- Main Axes -->
+    <line x1="-540" y1="0" x2="540" y2="0" stroke="#475569" stroke-width="2" stroke-dasharray="6,6"/>
+    <line x1="0" y1="-540" x2="0" y2="540" stroke="#475569" stroke-width="2" stroke-dasharray="6,6"/>
 
-      <!-- Transformable World Group -->
-      <g id="worldGroup">
-        <!-- Coordinate Plane Background (-500 to +500 representing -10 to +10 at 50px per unit) -->
-        <rect x="-500" y="-500" width="1000" height="1000" fill="url(#majorGrid)" rx="12" stroke="#334155" stroke-width="1.5" />
+    <!-- Quadrant Titles -->
+    <text x="-520" y="-508" fill="#60a5fa" font-size="13" font-weight="700" opacity="0.8">CIVIC / TECHNO-PROGRESSIVISM</text>
+    <text x="-520" y="-491" fill="#94a3b8" font-size="11" opacity="0.7">Regulated Markets + Public Commons & Tech</text>
 
-        <!-- Subtle Quadrant Tints -->
-        <rect x="-500" y="-500" width="500" height="500" fill="#3b82f6" fill-opacity="0.03" />
-        <rect x="0" y="-500" width="500" height="500" fill="#22c55e" fill-opacity="0.03" />
-        <rect x="-500" y="0" width="500" height="500" fill="#ef4444" fill-opacity="0.03" />
-        <rect x="0" y="0" width="500" height="500" fill="#f97316" fill-opacity="0.03" />
+    <text x="520" y="-508" fill="#4ade80" font-size="13" font-weight="700" text-anchor="end" opacity="0.8">TECHNO-CAPITALIST ACCELERATION</text>
+    <text x="520" y="-491" fill="#94a3b8" font-size="11" text-anchor="end" opacity="0.7">Free Markets + Infinite Scientific Progress</text>
 
-        <!-- Quadrant Watermarks -->
-        <!-- Top-Left -->
-        <g transform="translate(-475, -465)">
-          <text fill="#60a5fa" fill-opacity="0.55" font-size="13" font-weight="700" letter-spacing="0.06em">
-            CIVIC / TECHNO-PROGRESSIVISM
-          </text>
-          <text y="17" fill="#94a3b8" fill-opacity="0.5" font-size="10.5" font-weight="500">
-            (Regulated Markets + Public Commons)
-          </text>
-        </g>
+    <text x="-520" y="512" fill="#f87171" font-size="13" font-weight="700" opacity="0.8">DEGROWTH & ECOLOGICAL LEFT</text>
+    <text x="-520" y="528" fill="#94a3b8" font-size="11" opacity="0.7">Anti-Capitalist + Planetary Limits to Growth</text>
 
-        <!-- Top-Right -->
-        <g transform="translate(475, -465)" text-anchor="end">
-          <text fill="#4ade80" fill-opacity="0.55" font-size="13" font-weight="700" letter-spacing="0.06em">
-            TECHNO-CAPITALIST ACCELERATION
-          </text>
-          <text y="17" fill="#94a3b8" fill-opacity="0.5" font-size="10.5" font-weight="500">
-            (Free Markets + Infinite Progress)
-          </text>
-        </g>
+    <text x="520" y="512" fill="#fb923c" font-size="13" font-weight="700" text-anchor="end" opacity="0.8">LOCALIST & CONSERVATIVE SKEPTICISM</text>
+    <text x="520" y="528" fill="#94a3b8" font-size="11" text-anchor="end" opacity="0.7">Market/Tradition + Caution on Central Technocracy</text>
 
-        <!-- Bottom-Left -->
-        <g transform="translate(-475, 465)">
-          <text fill="#f87171" fill-opacity="0.55" font-size="13" font-weight="700" letter-spacing="0.06em">
-            DEGROWTH / ECOLOGICAL LEFT
-          </text>
-          <text y="17" fill="#94a3b8" fill-opacity="0.5" font-size="10.5" font-weight="500">
-            (Anti-Capitalist + Limits to Growth)
-          </text>
-        </g>
+    <!-- Axis Labels -->
+    <text x="0" y="-552" fill="#e2e8f0" font-size="13" font-weight="700" text-anchor="middle">▲ TECHNO-OPTIMISM & ACCELERATION (+10)</text>
+    <text x="0" y="566" fill="#e2e8f0" font-size="13" font-weight="700" text-anchor="middle">▼ ECOLOGICAL / TRADITIONAL CAUTION (-10)</text>
+    <text x="-532" y="-8" fill="#e2e8f0" font-size="12" font-weight="700">◄ ANTI-CAPITALIST (-10)</text>
+    <text x="532" y="-8" fill="#e2e8f0" font-size="12" font-weight="700" text-anchor="end">FREE-MARKET (+10) ►</text>
 
-        <!-- Bottom-Right -->
-        <g transform="translate(475, 465)" text-anchor="end">
-          <text fill="#fb923c" fill-opacity="0.55" font-size="13" font-weight="700" letter-spacing="0.06em">
-            LOCALIST / CONSERVATIVE SKEPTICISM
-          </text>
-          <text y="17" fill="#94a3b8" fill-opacity="0.5" font-size="10.5" font-weight="500">
-            (Free Markets + Caution Toward Central Tech)
-          </text>
-        </g>
+    <g id="nodes-layer"></g>
+  </g>
+</svg>
 
-        <!-- Primary Axes Lines -->
-        <line x1="-515" y1="0" x2="515" y2="0" stroke="#64748b" stroke-width="2" />
-        <line x1="0" y1="-515" x2="0" y2="515" stroke="#64748b" stroke-width="2" />
+<script>
+const GROUPS = {
+  "Degrowth & Critical Left": "#ef4444",
+  "Civic & Institutional": "#3b82f6",
+  "Techno-Optimism": "#22c55e",
+  "Conservative & Libertarian": "#f97316",
+  "Science, Mind & Macro-History": "#a855f7"
+};
 
-        <!-- Numeric Axis Ticks (-10 to +10 in steps of 2.5) -->
-        <g id="axisTicks" fill="#64748b" font-size="10" font-family="monospace"></g>
+const THINKERS = [
+  // --- BOTTOM-LEFT: Degrowth & Critical Left ---
+  {
+    name: "Kohei Saito", role: "Marxist Philosopher · Univ. of Tokyo",
+    x: -8.8, y: -7.2, group: "Degrowth & Critical Left",
+    img: "https://unavatar.io/x/koheisaito0131",
+    bio: "Advocates 'Degrowth Communism'—halting endless GDP expansion and reclaiming water, energy, and care as democratic commons.",
+    book: "Slow Down / Marx in the Anthropocene",
+    links: [
+      { label: "X (@koheisaito0131)", url: "https://x.com/koheisaito0131" },
+      { label: "Bluesky", url: "https://bsky.app/profile/koheisaito.bsky.social" }
+    ]
+  },
+  {
+    name: "Jason Hickel", role: "Ecological Economist & Anthropologist",
+    x: -8.0, y: -6.0, group: "Degrowth & Critical Left",
+    img: "https://unavatar.io/x/jasonhickel",
+    bio: "Critiques global unequal exchange and green growth myths, proposing post-growth economies centered on human well-being and ecological balance.",
+    book: "Less is More / The Divide",
+    links: [
+      { label: "X (@jasonhickel)", url: "https://x.com/jasonhickel" },
+      { label: "Substack", url: "https://jasonhickel.substack.com/" },
+      { label: "Website", url: "https://www.jasonhickel.org/" }
+    ]
+  },
+  {
+    name: "Chizuko Ueno", role: "Sociologist · Univ. of Tokyo Emeritus",
+    x: -6.5, y: -3.6, group: "Degrowth & Critical Left",
+    img: "https://unavatar.io/x/ueno_wan",
+    bio: "Leading Japanese feminist sociologist examining patriarchy, unpaid care labor, aging societies, and mutual aid.",
+    book: "Patriarchy and Capitalism / Ohitorisama no Rogo",
+    links: [
+      { label: "X (@ueno_wan)", url: "https://x.com/ueno_wan" },
+      { label: "Official Site", url: "https://uenofoundation.com/ueno" }
+    ]
+  },
+  {
+    name: "Margaret Atwood", role: "Novelist, Essayist & Environmentalist",
+    x: -5.3, y: -5.8, group: "Degrowth & Critical Left",
+    img: "https://unavatar.io/x/MargaretAtwood",
+    bio: "Uses speculative fiction to interrogate ecological collapse, corporate bio-engineering, and authoritarian control over bodies.",
+    book: "The Handmaid's Tale / Oryx and Crake",
+    links: [
+      { label: "Bluesky", url: "https://bsky.app/profile/margaretatwood.bsky.social" },
+      { label: "Substack", url: "https://margaretatwood.substack.com/" },
+      { label: "Website", url: "https://margaretatwood.ca/" }
+    ]
+  },
 
-        <!-- Axis Endpoint Labels -->
-        <g font-size="11.5" font-weight="700" fill="#cbd5e1" letter-spacing="0.04em">
-          <!-- Top Y-Axis -->
-          <text x="0" y="-528" text-anchor="middle">
-            ▲ TECHNO-OPTIMISM / ACCELERATION (+10)
-          </text>
-          <!-- Bottom Y-Axis -->
-          <text x="0" y="542" text-anchor="middle">
-            ▼ ECOLOGICAL / TRADITIONAL CAUTION (-10)
-          </text>
-          <!-- Left X-Axis -->
-          <text x="-500" y="-12" text-anchor="start" fill="#fca5a5">
-            ◄ ANTI-CAPITALIST / REDISTRIBUTION (-10)
-          </text>
-          <!-- Right X-Axis -->
-          <text x="500" y="-12" text-anchor="end" fill="#86efac">
-            FREE-MARKET / CAPITALIST (+10) ►
-          </text>
-        </g>
+  // --- TOP-LEFT: Civic & Techno-Progressivism (Expanded!) ---
+  {
+    name: "Cory Doctorow", role: "Tech Activist, Journalist & Sci-Fi Author",
+    x: -5.8, y: 6.8, group: "Civic & Institutional",
+    img: "https://unavatar.io/mastodon/mamot.fr/@pluralistic",
+    bio: "Coined 'enshittification'; champions open-source protocols, right-to-repair, and breaking up Big Tech monopolies to restore user agency.",
+    book: "The Internet Con / Chokepoint Capitalism",
+    links: [
+      { label: "Pluralistic Blog", url: "https://pluralistic.net/" },
+      { label: "Mastodon", url: "https://mamot.fr/@pluralistic" }
+    ]
+  },
+  {
+    name: "Kate Raworth", role: "Ecological Economist · Oxford",
+    x: -6.2, y: 3.4, group: "Civic & Institutional",
+    img: "https://unavatar.io/x/KateRaworth",
+    bio: "Creator of 'Doughnut Economics'—a visual framework balancing human social foundations without overshooting Earth's ecological ceilings.",
+    book: "Doughnut Economics",
+    links: [
+      { label: "Website", url: "https://www.kateraworth.com/" },
+      { label: "DEAL Lab", url: "https://doughnuteconomics.org/" }
+    ]
+  },
+  {
+    name: "Mariana Mazzucato", role: "Economist · UCL Innovation & Public Purpose",
+    x: -4.8, y: 5.4, group: "Civic & Institutional",
+    img: "https://unavatar.io/x/MazzucatoM",
+    bio: "Argues that bold public investment drives foundational tech (from the internet to green energy) and should shape markets toward public missions.",
+    book: "The Entrepreneurial State / Mission Economy",
+    links: [
+      { label: "X (@MazzucatoM)", url: "https://x.com/MazzucatoM" },
+      { label: "Website", url: "https://marianamazzucato.com/" }
+    ]
+  },
+  {
+    name: "Amartya Sen", role: "Nobel Laureate Economist & Philosopher",
+    x: -4.5, y: 2.2, group: "Civic & Institutional",
+    img: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Amartya_Sen_2007.jpg/220px-Amartya_Sen_2007.jpg",
+    bio: "Pioneered the 'Capability Approach'—judging societal progress not by GDP growth, but by people's substantive freedoms to live lives they value.",
+    book: "Development as Freedom / The Idea of Justice",
+    links: [
+      { label: "Harvard Profile", url: "https://scholar.harvard.edu/sen" }
+    ]
+  },
+  {
+    name: "Audrey Tang", role: "Civic Hacker & Pluralist Democrat",
+    x: -2.2, y: 7.4, group: "Civic & Institutional",
+    img: "https://unavatar.io/x/audreyt",
+    bio: "Taiwan's first Digital Minister; pioneers participatory digital democracy, radical transparency, and open-source civic 'commons'.",
+    book: "Plurality: The Future of Collaborative Technology",
+    links: [
+      { label: "X (@audreyt)", url: "https://x.com/audreyt" },
+      { label: "Plurality Book", url: "https://www.plurality.net/" }
+    ]
+  },
+  {
+    name: "Peter Singer", role: "Utilitarian Ethicist · Princeton",
+    x: -3.6, y: 4.1, group: "Civic & Institutional",
+    img: "https://unavatar.io/x/PeterSinger",
+    bio: "Applies rigorous utilitarian ethics to global poverty, animal welfare, bioethics, and effective altruism.",
+    book: "Animal Liberation / The Life You Can Save",
+    links: [
+      { label: "X (@PeterSinger)", url: "https://x.com/PeterSinger" },
+      { label: "Website", url: "https://petersinger.info/" }
+    ]
+  },
+  {
+    name: "Daron Acemoglu", role: "Nobel Laureate Institutional Economist · MIT",
+    x: -2.4, y: 2.4, group: "Civic & Institutional",
+    img: "https://unavatar.io/x/DAcemogluMIT",
+    bio: "Shows how inclusive vs. extractive political institutions determine whether technology creates broad prosperity or oligarchic inequality.",
+    book: "Why Nations Fail / Power and Progress",
+    links: [
+      { label: "X (@DAcemogluMIT)", url: "https://x.com/DAcemogluMIT" },
+      { label: "MIT Page", url: "https://economics.mit.edu/people/faculty/daron-acemoglu" }
+    ]
+  },
+  {
+    name: "Kwame Anthony Appiah", role: "Philosopher & Ethicist · NYU",
+    x: -2.6, y: 1.0, group: "Civic & Institutional",
+    img: "https://unavatar.io/x/KAnthonyAppiah",
+    bio: "Explores cosmopolitanism, moral identity, and how diverse cultures can coexist ethically in an interconnected world.",
+    book: "Cosmopolitanism / The Lies That Bind",
+    links: [
+      { label: "X (@KAnthonyAppiah)", url: "https://x.com/KAnthonyAppiah" },
+      { label: "Website", url: "https://appiah.net/" }
+    ]
+  },
+  {
+    name: "Yuk Hui", role: "Philosopher of Technology · Erasmus Univ.",
+    x: -3.2, y: -0.6, group: "Civic & Institutional",
+    img: "https://unavatar.io/bsky/digitalobjects.bsky.social",
+    bio: "Challenges Western techno-universalism with 'Cosmotechnics'—arguing different cultures must develop distinct relationships with AI and machines.",
+    book: "The Question Concerning Technology in China / Machine and Sovereignty",
+    links: [
+      { label: "Bluesky", url: "https://bsky.app/profile/digitalobjects.bsky.social" },
+      { label: "Research Network", url: "https://philosophyandtechnology.network/" }
+    ]
+  },
+  {
+    name: "Zeynep Tufekci", role: "Sociologist of Tech & Public Policy · Princeton",
+    x: -3.0, y: -2.5, group: "Civic & Institutional",
+    img: "https://unavatar.io/x/zeynep",
+    bio: "Examines how social media algorithms, AI, and networked movements reshape democracy, public health, and institutional trust.",
+    book: "Twitter and Tear Gas",
+    links: [
+      { label: "X (@zeynep)", url: "https://x.com/zeynep" },
+      { label: "Substack", url: "https://www.theinsight.org/" }
+    ]
+  },
+  {
+    name: "Hiroki Azuma", role: "Postmodern Philosopher & Critic",
+    x: -1.3, y: 0.9, group: "Civic & Institutional",
+    img: "https://unavatar.io/x/hazuma",
+    bio: "Analyzes database culture, networked democracy ('General Will 2.0'), and pragmatic 'tourist' philosophy beyond grand narratives.",
+    book: "Otaku / A Philosophy of the Tourist",
+    links: [
+      { label: "X (@hazuma)", url: "https://x.com/hazuma" },
+      { label: "Genron", url: "https://genron.co.jp/" }
+    ]
+  },
+  {
+    name: "Anne Applebaum", role: "Historian & Geopolitical Analyst",
+    x: 1.5, y: 1.8, group: "Civic & Institutional",
+    img: "https://unavatar.io/x/anneapplebaum",
+    bio: "Documents the mechanics of modern autocracy, disinformation networks, and the defense of liberal democratic alliances.",
+    book: "Autocracy, Inc. / Twilight of Democracy",
+    links: [
+      { label: "X (@anneapplebaum)", url: "https://x.com/anneapplebaum" },
+      { label: "Website", url: "https://www.anneapplebaum.com/" }
+    ]
+  },
+  {
+    name: "Ian Bremmer", role: "Political Scientist · Eurasia Group",
+    x: 2.3, y: 2.6, group: "Civic & Institutional",
+    img: "https://unavatar.io/x/ianbremmer",
+    bio: "Analyzes geopolitical risk, the 'G-Zero' leaderless world order, and how tech platforms act as sovereign geopolitical actors.",
+    book: "The Power of Crisis / Us vs. Them",
+    links: [
+      { label: "X (@ianbremmer)", url: "https://x.com/ianbremmer" },
+      { label: "GZERO Media", url: "https://www.gzeromedia.com/" }
+    ]
+  },
 
-        <!-- Layer for Thinker Nodes -->
-        <g id="nodesLayer"></g>
-      </g>
-    </svg>
+  // --- TOP-RIGHT: Techno-Optimism & Market Acceleration ---
+  {
+    name: "David Deutsch", role: "Quantum Physicist & Philosopher · Oxford",
+    x: 4.2, y: 8.8, group: "Techno-Optimism",
+    img: "https://unavatar.io/x/DavidDeutschOxf",
+    bio: "Argues that all problems are soluble through conjecture, criticism, and unbounded human knowledge creation.",
+    book: "The Beginning of Infinity / The Fabric of Reality",
+    links: [
+      { label: "X (@DavidDeutschOxf)", url: "https://x.com/DavidDeutschOxf" },
+      { label: "Website", url: "https://www.daviddeutsch.org.uk/" }
+    ]
+  },
+  {
+    name: "Kevin Kelly", role: "Founding Executive Editor · WIRED",
+    x: 5.2, y: 8.3, group: "Techno-Optimism",
+    img: "https://unavatar.io/x/kevin2kelly",
+    bio: "Views technology ('the Technium') as an evolutionary force expanding human possibilities, abundance, and long-term optimism.",
+    book: "What Technology Wants / The Inevitable",
+    links: [
+      { label: "X (@kevin2kelly)", url: "https://x.com/kevin2kelly" },
+      { label: "The Technium Blog", url: "https://kk.org/thetechnium/" }
+    ]
+  },
+  {
+    name: "Steven Pinker", role: "Cognitive Psychologist · Harvard",
+    x: 3.3, y: 7.6, group: "Techno-Optimism",
+    img: "https://unavatar.io/x/sapinker",
+    bio: "Defends Enlightenment reason, science, and open commerce using empirical data showing long-term declines in violence and poverty.",
+    book: "Enlightenment Now / Rationality",
+    links: [
+      { label: "X (@sapinker)", url: "https://x.com/sapinker" },
+      { label: "Website", url: "https://stevenpinker.com/" }
+    ]
+  },
+  {
+    name: "Kaz Ataka", role: "Data Scientist & Strategist · Keio Univ.",
+    x: 4.8, y: 7.0, group: "Techno-Optimism",
+    img: "https://unavatar.io/x/kaz_ataka",
+    bio: "Advocates revitalizing Japan ('Shin-Nihon') by combining AI/data science with human creativity and sustainable green innovation.",
+    book: "Shin-Nihon / Issue Driven",
+    links: [
+      { label: "X (@kaz_ataka)", url: "https://x.com/kaz_ataka" }
+    ]
+  },
+  {
+    name: "Tyler Cowen", role: "Economist · George Mason Univ.",
+    x: 6.4, y: 6.8, group: "Techno-Optimism",
+    img: "https://unavatar.io/x/tylercowen",
+    bio: "Heterodox market economist championing economic growth, talent discovery ('Emergent Ventures'), and AI-accelerated productivity.",
+    book: "The Great Stagnation / Talent",
+    links: [
+      { label: "X (@tylercowen)", url: "https://x.com/tylercowen" },
+      { label: "Marginal Revolution", url: "https://marginalrevolution.com/" }
+    ]
+  },
+  {
+    name: "Naval Ravikant", role: "Entrepreneur & Angel Investor",
+    x: 8.7, y: 7.4, group: "Conservative & Libertarian",
+    img: "https://unavatar.io/x/naval",
+    bio: "Silicon Valley libertarian emphasizing individual leverage via code and media, equity ownership, and peaceful wealth creation.",
+    book: "The Almanack of Naval Ravikant",
+    links: [
+      { label: "X (@naval)", url: "https://x.com/naval" },
+      { label: "Website", url: "https://nav.al/" }
+    ]
+  },
 
-    <!-- Floating Instruction Pill (Bottom Left) -->
-    <div class="pointer-events-none absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-10 bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-xl px-3 py-1.5 text-[11px] text-slate-400 flex items-center gap-2">
-      <span>Scroll / Pinch to zoom · Drag to pan · Click any dot for details</span>
-    </div>
+  // --- BOTTOM-RIGHT: Localist & Conservative Skepticism (Expanded!) ---
+  {
+    name: "Iain McGilchrist", role: "Psychiatrist, Neuroscientist & Philosopher",
+    x: 4.2, y: -3.2, group: "Conservative & Libertarian",
+    img: "https://channelmcgilchrist.com/wp-content/uploads/2021/09/Iain-McGilchrist-portrait.jpg",
+    bio: "Argues Western civilization is over-dominated by left-hemisphere reductionism and technocracy, losing right-hemisphere holistic wisdom.",
+    book: "The Master and His Emissary / The Matter With Things",
+    links: [
+      { label: "Channel McGilchrist", url: "https://channelmcgilchrist.com/" }
+    ]
+  },
+  {
+    name: "Nassim Nicholas Taleb", role: "Risk Scholar & Statistician ('Incerto')",
+    x: 5.8, y: -4.6, group: "Conservative & Libertarian",
+    img: "https://unavatar.io/x/nntaleb",
+    bio: "Critiques fragile globalized systems, academic elites, and debt-fueled central planning; champions localism, decentralization, and 'skin in the game'.",
+    book: "Antifragile / The Black Swan / Skin in the Game",
+    links: [
+      { label: "X (@nntaleb)", url: "https://x.com/nntaleb" },
+      { label: "Website", url: "https://www.fooledbyrandomness.com/" }
+    ]
+  },
+  {
+    name: "Jordan B. Peterson", role: "Clinical Psychologist & Cultural Critic",
+    x: 6.5, y: -6.4, group: "Conservative & Libertarian",
+    img: "https://unavatar.io/x/jordanbpeterson",
+    bio: "Emphasizes individual responsibility, archetypal narrative, competence hierarchies, and Judeo-Christian traditions against collectivism.",
+    book: "Maps of Meaning / 12 Rules for Life",
+    links: [
+      { label: "X (@jordanbpeterson)", url: "https://x.com/jordanbpeterson" },
+      { label: "Website", url: "https://www.jordanbpeterson.com/" }
+    ]
+  },
+  {
+    name: "Roger Scruton", role: "Conservative Philosopher & Aesthetician",
+    x: 7.4, y: -4.2, group: "Conservative & Libertarian",
+    img: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Roger_Scruton_2016.jpg/220px-Roger_Scruton_2016.jpg",
+    bio: "Articulated 'oikophilia' (love of home)—linking environmental conservation and beauty to local civic traditions rather than global bureaucracy.",
+    book: "How to Be a Conservative / Green Philosophy",
+    links: [
+      { label: "Legacy Foundation", url: "https://www.scruton.org/" },
+      { label: "Official Archive", url: "https://www.roger-scruton.com/" }
+    ]
+  },
+  {
+    name: "Patrick Deneen", role: "Post-Liberal Political Theorist · Notre Dame",
+    x: 4.8, y: -7.5, group: "Conservative & Libertarian",
+    img: "https://unavatar.io/substack/patrickjdeneen",
+    bio: "Critiques hyper-individualist market liberalism and rootless technocracy, advocating local community, family, and common-good politics.",
+    book: "Why Liberalism Failed / Regime Change",
+    links: [
+      { label: "Substack", url: "https://substack.com/@patrickjdeneen" },
+      { label: "Postliberal Order", url: "https://www.postliberalorder.com/" }
+    ]
+  },
+  {
+    name: "Thomas Sowell", role: "Economist & Social Theorist · Hoover Inst.",
+    x: 8.6, y: -5.4, group: "Conservative & Libertarian",
+    img: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Thomas_Sowell_cropped.jpg/220px-Thomas_Sowell_cropped.jpg",
+    bio: "Contrasts the 'Constrained Vision' (human nature is fixed; rely on markets and traditions) with the 'Unconstrained Vision' of central planners.",
+    book: "A Conflict of Visions / Basic Economics",
+    links: [
+      { label: "Official Site", url: "https://www.tsowell2.com/" },
+      { label: "Hoover Profile", url: "https://www.hoover.org/profiles/thomas-sowell" }
+    ]
+  },
 
-    <!-- Interactive Detail Inspector Card (Bottom Right / Mobile Bottom Sheet) -->
-    <div
-      id="inspectorCard"
-      class="hidden z-30 fixed bottom-3 right-3 left-3 sm:left-auto sm:bottom-4 sm:right-4 sm:w-80 bg-slate-900/95 backdrop-blur-xl border border-slate-700/90 rounded-2xl p-4 shadow-2xl transition-all duration-200"
-    >
-      <div class="flex items-start justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <span id="cardDot" class="w-3.5 h-3.5 rounded-full shrink-0 ring-2 ring-white/20"></span>
-          <div>
-            <h2 id="cardName" class="text-base font-bold text-white leading-snug"></h2>
-            <p id="cardHandle" class="text-xs text-sky-400 font-mono"></p>
-          </div>
-        </div>
-        <button
-          id="closeCardBtn"
-          aria-label="Close card"
-          class="text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg p-1.5 text-xs transition"
-        >
-          ✕
-        </button>
-      </div>
+  // --- CENTER / ANALYTICAL: Science, Mind & Macro-History ---
+  {
+    name: "Brian Greene", role: "Theoretical Physicist · Columbia Univ.",
+    x: 0.6, y: 5.0, group: "Science, Mind & Macro-History",
+    img: "https://unavatar.io/x/bgreene",
+    bio: "Explores string theory, cosmology, entropy, and how human consciousness finds meaning inside a physical universe.",
+    book: "The Elegant Universe / Until the End of Time",
+    links: [
+      { label: "X (@bgreene)", url: "https://x.com/bgreene" },
+      { label: "World Science Festival", url: "https://www.worldsciencefestival.com/" }
+    ]
+  },
+  {
+    name: "Andrew Huberman", role: "Neuroscientist · Stanford Medicine",
+    x: 2.5, y: 4.5, group: "Science, Mind & Macro-History",
+    img: "https://unavatar.io/x/hubermanlab",
+    bio: "Translates neuroscience and physiology into actionable protocols for sleep, focus, stress regulation, and brain plasticity.",
+    book: "Protocols (Huberman Lab)",
+    links: [
+      { label: "X (@hubermanlab)", url: "https://x.com/hubermanlab" },
+      { label: "Website", url: "https://www.hubermanlab.com/" }
+    ]
+  },
+  {
+    name: "Kevin Mitchell", role: "Neurogeneticist · Trinity College Dublin",
+    x: 0.0, y: 3.4, group: "Science, Mind & Macro-History",
+    img: "https://unavatar.io/x/WiringTheBrain",
+    bio: "Studies brain wiring, evolution, and the biological foundations of agency and free will against genetic determinism.",
+    book: "Free Agents / Innate",
+    links: [
+      { label: "Wiring the Brain Blog", url: "https://www.wiringthebrain.com/" },
+      { label: "Bluesky", url: "https://bsky.app/profile/wiringthebrain.bsky.social" }
+    ]
+  },
+  {
+    name: "Yuval Noah Harari", role: "Macro-Historian · Hebrew Univ.",
+    x: -1.4, y: 0.1, group: "Science, Mind & Macro-History",
+    img: "https://unavatar.io/x/harari_yuval",
+    bio: "Traces how shared fictions built human civilization—and warns of existential threats from AI, ecological collapse, and nuclear war.",
+    book: "Sapiens / Nexus",
+    links: [
+      { label: "X (@harari_yuval)", url: "https://x.com/harari_yuval" },
+      { label: "Website", url: "https://www.ynharari.com/" }
+    ]
+  },
+  {
+    name: "Peter Turchin", role: "Complexity Scientist ('Cliodynamics')",
+    x: -1.9, y: -1.1, group: "Science, Mind & Macro-History",
+    img: "https://unavatar.io/x/Peter_Turchin",
+    bio: "Uses mathematical modeling of historical empires to show how wealth inequality and 'elite overproduction' trigger political instability.",
+    book: "End Times / Ages of Discord",
+    links: [
+      { label: "X (@Peter_Turchin)", url: "https://x.com/Peter_Turchin" },
+      { label: "Cliodynamica Blog", url: "https://peterturchin.com/" }
+    ]
+  },
+  {
+    name: "Ichiro Kishimi", role: "Philosopher & Adlerian Psychologist",
+    x: -1.7, y: -2.2, group: "Science, Mind & Macro-History",
+    img: "https://unavatar.io/x/kishimi",
+    bio: "Popularized Alfred Adler's individual psychology—emphasizing separation of tasks, horizontal relationships, and community feeling.",
+    book: "The Courage to Be Disliked",
+    links: [
+      { label: "X (@kishimi)", url: "https://x.com/kishimi" }
+    ]
+  }
+];
 
-      <div class="mt-3 pt-3 border-t border-slate-800 space-y-2 text-xs">
-        <div class="flex items-center justify-between">
-          <span class="text-slate-400">Cluster</span>
-          <span id="cardCluster" class="font-medium text-slate-200 px-2 py-0.5 rounded-md bg-slate-800"></span>
-        </div>
-        <div class="flex items-center justify-between">
-          <span class="text-slate-400">Coordinates (X, Y)</span>
-          <span id="cardCoords" class="font-mono font-semibold text-emerald-300"></span>
-        </div>
-        <div>
-          <span class="text-slate-400 block mb-0.5">Discipline & Key Stance</span>
-          <p id="cardStance" class="text-slate-200 leading-relaxed bg-slate-800/60 rounded-lg p-2 border border-slate-700/50"></p>
-        </div>
-        <div id="cardQuadrantBox" class="text-[11px] text-slate-400 italic pt-0.5"></div>
-      </div>
-    </div>
-  </main>
+const activeGroups = new Set(Object.keys(GROUPS));
+const filtersEl = document.getElementById("filters");
+const nodesLayer = document.getElementById("nodes-layer");
 
-  <script>
-    // =========================================================================
-    // 1. DATA DEFINITIONS: 26 THINKERS & 5 IDEOLOGICAL CLUSTERS
-    // =========================================================================
-    const CLUSTERS = {
-      "Post-Growth / Critical Left": {
-        color: "#ef4444",
-        badgeBg: "rgba(239, 68, 68, 0.16)",
-        shortLabel: "Post-Growth / Left"
-      },
-      "Institutional / Civic / Ethics": {
-        color: "#3b82f6",
-        badgeBg: "rgba(59, 130, 246, 0.16)",
-        shortLabel: "Civic / Institutional"
-      },
-      "Enlightenment & Techno-Optimism": {
-        color: "#22c55e",
-        badgeBg: "rgba(34, 197, 94, 0.16)",
-        shortLabel: "Techno-Optimism"
-      },
-      "Market Libertarian & Conservative": {
-        color: "#f97316",
-        badgeBg: "rgba(249, 115, 22, 0.16)",
-        shortLabel: "Libertarian / Conservative"
-      },
-      "Science, History & Psychology": {
-        color: "#a855f7",
-        badgeBg: "rgba(168, 85, 247, 0.16)",
-        shortLabel: "Science / History / Psych"
-      }
-    };
-
-    // Exact 26 thinkers with custom label offsets (dx, dy) to prevent overlapping labels
-    const THINKERS = [
-      // 1. Post-Growth / Critical Left
-      { name: "Kohei Saito", handle: "@koheisaito0131", x: -8.8, y: -6.8, cluster: "Post-Growth / Critical Left", stance: "Marxist Degrowth Communism — Critiques infinite GDP growth; advocates democratic management of the 'commons'.", dx: 0, dy: 18 },
-      { name: "Jason Hickel", handle: "@jasonhickel", x: -8.0, y: -5.8, cluster: "Post-Growth / Critical Left", stance: "Ecological Economics / Post-Growth — Calls for scaling down excess resource throughput in rich nations.", dx: 0, dy: -13 },
-      { name: "Chizuko Ueno", handle: "@ueno_wan", x: -6.5, y: -3.5, cluster: "Post-Growth / Critical Left", stance: "Feminist Sociology / Aging — Critiques patriarchal capitalism, care labor exploitation, and demographic policy.", dx: 0, dy: -13 },
-      { name: "Margaret Atwood", handle: "@MargaretAtwood", x: -5.2, y: -5.6, cluster: "Post-Growth / Critical Left", stance: "Speculative Literature / Ecology — Examines environmental collapse, authoritarianism, and human rights.", dx: 0, dy: 18 },
-
-      // 2. Institutional / Civic / Ethics
-      { name: "Audrey Tang", handle: "@audreyt", x: -2.0, y: 6.2, cluster: "Institutional / Civic / Ethics", stance: "Digital Democracy / Open Commons — Pioneer of civic tech, radical transparency, and pluralist governance.", dx: 0, dy: -13 },
-      { name: "Peter Singer", handle: "@PeterSinger", x: -3.8, y: 3.2, cluster: "Institutional / Civic / Ethics", stance: "Utilitarian Ethics / Global Justice — Advocates effective altruism, animal welfare, and global poverty reduction.", dx: 0, dy: -13 },
-      { name: "Daron Acemoglu", handle: "@DAcemogluMIT", x: -2.5, y: 2.0, cluster: "Institutional / Civic / Ethics", stance: "Institutional Economics — Studies how inclusive vs. extractive institutions shape technology and shared prosperity.", dx: -14, dy: -12 },
-      { name: "Kwame A. Appiah", handle: "@KAnthonyAppiah", x: -2.2, y: 1.4, cluster: "Institutional / Civic / Ethics", stance: "Cosmopolitan Virtue Ethics — Explores moral identity, cross-cultural dialogue, and global citizenship.", dx: -24, dy: 17 },
-      { name: "Hiroki Azuma", handle: "@hazuma", x: -1.2, y: 0.9, cluster: "Institutional / Civic / Ethics", stance: "Postmodern Philosophy / Tech Culture — Analyzes networked democracy ('General Will 2.0') and database consumption.", dx: 18, dy: -11 },
-      { name: "Zeynep Tufekci", handle: "@zeynep", x: -3.0, y: -2.5, cluster: "Institutional / Civic / Ethics", stance: "Sociology of Algorithms & Public Policy — Examines social media dynamics, public health, and institutional trust.", dx: 0, dy: 18 },
-      { name: "Anne Applebaum", handle: "@anneapplebaum", x: 1.5, y: 1.8, cluster: "Institutional / Civic / Ethics", stance: "Liberal Democracy vs. Autocracy — Historian analyzing modern authoritarian networks and democratic resilience.", dx: 12, dy: 18 },
-      { name: "Ian Bremmer", handle: "@ianbremmer", x: 2.2, y: 2.5, cluster: "Institutional / Civic / Ethics", stance: "Geopolitical Risk — Tracks global power shifts, 'G-Zero' multipolarity, and tech-driven geopolitics.", dx: 12, dy: -12 },
-
-      // 3. Enlightenment & Techno-Optimism
-      { name: "David Deutsch", handle: "@DavidDeutschOxf", x: 4.3, y: 8.6, cluster: "Enlightenment & Techno-Optimism", stance: "Quantum Epistemology / Rational Optimism — Argues all problems are soluble via conjecture, criticism, and unbounded knowledge.", dx: -10, dy: -13 },
-      { name: "Kevin Kelly", handle: "@kevin2kelly", x: 5.0, y: 8.2, cluster: "Enlightenment & Techno-Optimism", stance: "Techno-Utopianism ('The Technium') — Views technology as an evolutionary force expanding human abundance and options.", dx: 24, dy: 16 },
-      { name: "Steven Pinker", handle: "@sapinker", x: 3.3, y: 7.6, cluster: "Enlightenment & Techno-Optimism", stance: "Enlightenment Rationalism — Defends science, reason, humanism, and market-led progress against pessimism.", dx: -26, dy: -11 },
-      { name: "Kaz Ataka", handle: "@kaz_ataka", x: 4.8, y: 7.1, cluster: "Enlightenment & Techno-Optimism", stance: "Data/AI Strategy ('Shin-Nihon') — Advocates leveraging AI, data science, and human capital to revitalize society.", dx: 16, dy: 17 },
-      { name: "Tyler Cowen", handle: "@tylercowen", x: 6.3, y: 6.8, cluster: "Enlightenment & Techno-Optimism", stance: "Heterodox Market Economics — Champions economic growth, talent discovery, and emergent technological dynamism.", dx: 22, dy: -11 },
-
-      // 4. Market Libertarian & Conservative
-      { name: "Naval Ravikant", handle: "@naval", x: 8.8, y: 7.2, cluster: "Market Libertarian & Conservative", stance: "Startup Libertarianism / Wealth Leverage — Emphasizes individual agency, code/media leverage, and voluntary markets.", dx: 0, dy: 18 },
-      { name: "Nassim N. Taleb", handle: "@nntaleb", x: 5.8, y: -4.5, cluster: "Market Libertarian & Conservative", stance: "Antifragility / Anti-Centralization — Critiques top-down technocracy, fragile debt systems, and lack of 'skin in the game'.", dx: 0, dy: -13 },
-      { name: "Jordan B. Peterson", handle: "@jordanbpeterson", x: 6.5, y: -6.2, cluster: "Market Libertarian & Conservative", stance: "Jungian Psychology / Cultural Conservatism — Emphasizes individual responsibility, tradition, and anti-collectivism.", dx: 0, dy: 18 },
-
-      // 5. Science, History & Psychology
-      { name: "Brian Greene", handle: "@bgreene", x: 0.5, y: 4.8, cluster: "Science, History & Psychology", stance: "Theoretical Physics / Cosmology — Explores string theory, the multiverse, and fundamental laws of reality.", dx: 0, dy: -13 },
-      { name: "Andrew Huberman", handle: "@hubermanlab", x: 2.5, y: 4.5, cluster: "Science, History & Psychology", stance: "Applied Neuroscience / Health — Translates neurobiology, circadian rhythm, and behavioral protocols for human performance.", dx: 14, dy: -12 },
-      { name: "Kevin Mitchell", handle: "@WiringTheBrain", x: 0.0, y: 3.5, cluster: "Science, History & Psychology", stance: "Evolutionary Neurogenetics / Free Will — Examines how nervous systems evolve agency, consciousness, and cognition.", dx: 0, dy: 18 },
-      { name: "Yuval Noah Harari", handle: "@harari_yuval", x: -1.5, y: 0.3, cluster: "Science, History & Psychology", stance: "Macro-History / AI & Ecological Risk — Studies shared human fictions, ecological fragility, and AI disruption.", dx: -26, dy: -10 },
-      { name: "Peter Turchin", handle: "@Peter_Turchin", x: -2.0, y: -0.9, cluster: "Science, History & Psychology", stance: "Cliodynamics / Elite Overproduction — Models historical cycles of wealth inequality and political instability.", dx: -24, dy: 15 },
-      { name: "Ichiro Kishimi", handle: "@kishimi", x: -1.8, y: -1.9, cluster: "Science, History & Psychology", stance: "Adlerian Interpersonal Psychology — Focuses on individual agency, horizontal relationships, and community feeling.", dx: 22, dy: 16 }
-    ];
-
-    // =========================================================================
-    // 2. STATE MANAGEMENT
-    // =========================================================================
-    const SCALE_UNIT = 50; // 1 ideological unit = 50 SVG pixels (-10..+10 => -500..+500)
-    const state = {
-      scale: 1,
-      tx: 0,
-      ty: 0,
-      activeClusters: new Set(Object.keys(CLUSTERS)),
-      searchQuery: "",
-      selectedThinker: null,
-      isDragging: false,
-      dragStartX: 0,
-      dragStartY: 0,
-      initialPinchDist: null,
-      initialPinchScale: 1
-    };
-
-    // DOM References
-    const svg = document.getElementById("mapSvg");
-    const worldGroup = document.getElementById("worldGroup");
-    const nodesLayer = document.getElementById("nodesLayer");
-    const axisTicks = document.getElementById("axisTicks");
-    const legendContainer = document.getElementById("legendContainer");
-    const searchInput = document.getElementById("searchInput");
-    const clearSearchBtn = document.getElementById("clearSearchBtn");
-    const zoomReadout = document.getElementById("zoomReadout");
-    const inspectorCard = document.getElementById("inspectorCard");
-
-    // =========================================================================
-    // 3. INITIALIZE AXES TICKS, LEGEND & NODES
-    // =========================================================================
-    function renderAxisTicks() {
-      const ticks = [-10, -7.5, -5, -2.5, 2.5, 5, 7.5, 10];
-      ticks.forEach(val => {
-        const pos = val * SCALE_UNIT;
-        // X-axis tick label
-        const tx = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        tx.setAttribute("x", pos);
-        tx.setAttribute("y", 14);
-        tx.setAttribute("text-anchor", "middle");
-        tx.textContent = val > 0 ? `+${val}` : val;
-        axisTicks.appendChild(tx);
-
-        // Y-axis tick label (note: SVG Y is inverted)
-        const ty = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        ty.setAttribute("x", -8);
-        ty.setAttribute("y", -pos + 3);
-        ty.setAttribute("text-anchor", "end");
-        ty.textContent = val > 0 ? `+${val}` : val;
-        axisTicks.appendChild(ty);
-      });
+// Build Filter Pills
+Object.entries(GROUPS).forEach(([group, color]) => {
+  const pill = document.createElement("div");
+  pill.className = "pill";
+  pill.innerHTML = `<span class="dot" style="background:${color}"></span>${group}`;
+  pill.onclick = () => {
+    if (activeGroups.has(group)) {
+      activeGroups.delete(group);
+      pill.classList.add("inactive");
+    } else {
+      activeGroups.add(group);
+      pill.classList.remove("inactive");
     }
-
-    function renderLegend() {
-      legendContainer.innerHTML = "";
-      Object.entries(CLUSTERS).forEach(([clusterName, meta]) => {
-        const isActive = state.activeClusters.has(clusterName);
-        const btn = document.createElement("button");
-        btn.className = `flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition cursor-pointer ${
-          isActive
-            ? "border-slate-600 text-slate-100 shadow-sm"
-            : "border-slate-800 text-slate-500 bg-slate-900/40 opacity-55"
-        }`;
-        if (isActive) {
-          btn.style.backgroundColor = meta.badgeBg;
-        }
-
-        const dot = document.createElement("span");
-        dot.className = "w-2.5 h-2.5 rounded-full shrink-0";
-        dot.style.backgroundColor = meta.color;
-
-        const label = document.createElement("span");
-        label.textContent = meta.shortLabel;
-
-        btn.appendChild(dot);
-        btn.appendChild(label);
-
-        btn.addEventListener("click", () => {
-          if (state.activeClusters.has(clusterName)) {
-            // Prevent disabling all clusters at once; if only 1 left, restore all
-            if (state.activeClusters.size === 1) {
-              Object.keys(CLUSTERS).forEach(k => state.activeClusters.add(k));
-            } else {
-              state.activeClusters.delete(clusterName);
-            }
-          } else {
-            state.activeClusters.add(clusterName);
-          }
-          renderLegend();
-          updateNodesVisibility();
-        });
-
-        legendContainer.appendChild(btn);
-      });
-    }
-
-    function renderNodes() {
-      nodesLayer.innerHTML = "";
-      THINKERS.forEach((person, idx) => {
-        const cx = person.x * SCALE_UNIT;
-        const cy = -person.y * SCALE_UNIT; // Invert Y so +10 is up
-        const clusterMeta = CLUSTERS[person.cluster];
-
-        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-        g.setAttribute("class", "node-group");
-        g.setAttribute("data-index", idx);
-        g.setAttribute("transform", `translate(${cx}, ${cy})`);
-
-        // Outer halo ring (visible when selected or matched in search)
-        const halo = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        halo.setAttribute("class", "node-halo");
-        halo.setAttribute("r", 15);
-        halo.setAttribute("fill", clusterMeta.color);
-        halo.setAttribute("fill-opacity", "0");
-        halo.setAttribute("stroke", clusterMeta.color);
-        halo.setAttribute("stroke-width", "1.5");
-        halo.setAttribute("stroke-opacity", "0");
-
-        // Primary Node Circle
-        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        circle.setAttribute("class", "node-circle");
-        circle.setAttribute("r", 7.5);
-        circle.setAttribute("fill", clusterMeta.color);
-        circle.setAttribute("stroke", "#020617");
-        circle.setAttribute("stroke-width", "2");
-
-        // Text Label with subtle dark stroke for high legibility over grid lines
-        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        text.setAttribute("x", person.dx);
-        text.setAttribute("y", person.dy);
-        text.setAttribute("text-anchor", "middle");
-        text.setAttribute("font-size", "11.5");
-        text.setAttribute("font-weight", "600");
-        text.setAttribute("fill", "#f8fafc");
-        text.setAttribute("paint-order", "stroke");
-        text.setAttribute("stroke", "#020617");
-        text.setAttribute("stroke-width", "3.5");
-        text.setAttribute("stroke-linejoin", "round");
-        text.textContent = person.name;
-
-        g.appendChild(halo);
-        g.appendChild(circle);
-        g.appendChild(text);
-
-        // Click / Tap to inspect thinker
-        g.addEventListener("click", (e) => {
-          e.stopPropagation();
-          selectThinker(person);
-        });
-
-        nodesLayer.appendChild(g);
-      });
-    }
-
-    function updateNodesVisibility() {
-      const q = state.searchQuery.trim().toLowerCase();
-      const groups = nodesLayer.querySelectorAll(".node-group");
-
-      groups.forEach(g => {
-        const idx = Number(g.getAttribute("data-index"));
-        const person = THINKERS[idx];
-        const inCluster = state.activeClusters.has(person.cluster);
-        const matchesQuery =
-          !q ||
-          person.name.toLowerCase().includes(q) ||
-          person.handle.toLowerCase().includes(q) ||
-          person.stance.toLowerCase().includes(q);
-
-        const isSelected = state.selectedThinker && state.selectedThinker.name === person.name;
-        const isHighlighted = (q && matchesQuery) || isSelected;
-
-        const halo = g.querySelector(".node-halo");
-        const circle = g.querySelector(".node-circle");
-
-        if (!inCluster || (q && !matchesQuery)) {
-          g.style.opacity = "0.14";
-          halo.setAttribute("fill-opacity", "0");
-          halo.setAttribute("stroke-opacity", "0");
-          circle.setAttribute("r", 6.5);
-        } else {
-          g.style.opacity = "1";
-          if (isHighlighted) {
-            halo.setAttribute("fill-opacity", "0.24");
-            halo.setAttribute("stroke-opacity", "0.85");
-            circle.setAttribute("r", 9.5);
-          } else {
-            halo.setAttribute("fill-opacity", "0");
-            halo.setAttribute("stroke-opacity", "0");
-            circle.setAttribute("r", 7.5);
-          }
-        }
-      });
-    }
-
-    // =========================================================================
-    // 4. INSPECTOR CARD LOGIC
-    // =========================================================================
-    function getQuadrantLabel(x, y) {
-      if (x < 0 && y >= 0) return "Quadrant: Civic / Techno-Progressivism (Top-Left)";
-      if (x >= 0 && y >= 0) return "Quadrant: Techno-Capitalist Acceleration (Top-Right)";
-      if (x < 0 && y < 0) return "Quadrant: Degrowth / Ecological Left (Bottom-Left)";
-      return "Quadrant: Localist / Conservative Skepticism (Bottom-Right)";
-    }
-
-    function selectThinker(person) {
-      state.selectedThinker = person;
-      const meta = CLUSTERS[person.cluster];
-
-      document.getElementById("cardDot").style.backgroundColor = meta.color;
-      document.getElementById("cardName").textContent = person.name;
-      document.getElementById("cardHandle").textContent = person.handle;
-      document.getElementById("cardCluster").textContent = person.cluster;
-      document.getElementById("cardCluster").style.color = meta.color;
-
-      const xFmt = person.x > 0 ? `+${person.x.toFixed(1)}` : person.x.toFixed(1);
-      const yFmt = person.y > 0 ? `+${person.y.toFixed(1)}` : person.y.toFixed(1);
-      document.getElementById("cardCoords").textContent = `X: ${xFmt}, Y: ${yFmt}`;
-      document.getElementById("cardStance").textContent = person.stance;
-      document.getElementById("cardQuadrantBox").textContent = getQuadrantLabel(person.x, person.y);
-
-      inspectorCard.classList.remove("hidden");
-      updateNodesVisibility();
-    }
-
-    document.getElementById("closeCardBtn").addEventListener("click", () => {
-      state.selectedThinker = null;
-      inspectorCard.classList.add("hidden");
-      updateNodesVisibility();
-    });
-
-    // =========================================================================
-    // 5. PAN & ZOOM CAMERA ENGINE (MOUSE, WHEEL, TOUCH PINCH, BUTTONS)
-    // =========================================================================
-    function applyTransform() {
-      worldGroup.setAttribute("transform", `translate(${state.tx}, ${state.ty}) scale(${state.scale})`);
-      zoomReadout.textContent = `${Math.round(state.scale * 100)}%`;
-    }
-
-    function resetCamera() {
-      const rect = svg.getBoundingClientRect();
-      const minDim = Math.min(rect.width, rect.height);
-      // Fit the 1120x1120 world comfortably inside viewport
-      state.scale = Math.max(0.45, Math.min(1.2, (minDim - 32) / 1120));
-      state.tx = rect.width / 2;
-      state.ty = rect.height / 2;
-      applyTransform();
-    }
-
-    function zoomAtPoint(factor, clientX, clientY) {
-      const rect = svg.getBoundingClientRect();
-      const px = clientX - rect.left;
-      const py = clientY - rect.top;
-
-      const newScale = Math.max(0.35, Math.min(5.0, state.scale * factor));
-      const actualFactor = newScale / state.scale;
-
-      state.tx = px - (px - state.tx) * actualFactor;
-      state.ty = py - (py - state.ty) * actualFactor;
-      state.scale = newScale;
-      applyTransform();
-    }
-
-    // Zoom Buttons
-    document.getElementById("zoomInBtn").addEventListener("click", () => {
-      const rect = svg.getBoundingClientRect();
-      zoomAtPoint(1.28, rect.left + rect.width / 2, rect.top + rect.height / 2);
-    });
-
-    document.getElementById("zoomOutBtn").addEventListener("click", () => {
-      const rect = svg.getBoundingClientRect();
-      zoomAtPoint(0.78, rect.left + rect.width / 2, rect.top + rect.height / 2);
-    });
-
-    document.getElementById("resetBtn").addEventListener("click", resetCamera);
-
-    // Mouse Wheel Zoom
-    svg.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.14 : 0.88;
-      zoomAtPoint(factor, e.clientX, e.clientY);
-    }, { passive: false });
-
-    // Mouse Drag Pan
-    svg.addEventListener("mousedown", (e) => {
-      if (e.button !== 0) return;
-      state.isDragging = true;
-      state.dragStartX = e.clientX - state.tx;
-      state.dragStartY = e.clientY - state.ty;
-    });
-
-    window.addEventListener("mousemove", (e) => {
-      if (!state.isDragging) return;
-      state.tx = e.clientX - state.dragStartX;
-      state.ty = e.clientY - state.dragStartY;
-      applyTransform();
-    });
-
-    window.addEventListener("mouseup", () => {
-      state.isDragging = false;
-    });
-
-    // Touch Drag & Pinch-to-Zoom Support (for iOS / iPadOS / Mobile)
-    svg.addEventListener("touchstart", (e) => {
-      if (e.touches.length === 1) {
-        state.isDragging = true;
-        state.dragStartX = e.touches[0].clientX - state.tx;
-        state.dragStartY = e.touches[0].clientY - state.ty;
-      } else if (e.touches.length === 2) {
-        state.isDragging = false;
-        const dx = e.touches[0].clientX - e.touches[1].clientX;
-        const dy = e.touches[0].clientY - e.touches[1].clientY;
-        state.initialPinchDist = Math.hypot(dx, dy);
-        state.initialPinchScale = state.scale;
-      }
-    }, { passive: true });
-
-    svg.addEventListener("touchmove", (e) => {
-      if (e.touches.length === 1 && state.isDragging) {
-        state.tx = e.touches[0].clientX - state.dragStartX;
-        state.ty = e.touches[0].clientY - state.dragStartY;
-        applyTransform();
-      } else if (e.touches.length === 2 && state.initialPinchDist) {
-        e.preventDefault();
-        const dx = e.touches[0].clientX - e.touches[1].clientX;
-        const dy = e.touches[0].clientY - e.touches[1].clientY;
-        const dist = Math.hypot(dx, dy);
-        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-
-        const targetScale = Math.max(0.35, Math.min(5.0, state.initialPinchScale * (dist / state.initialPinchDist)));
-        const factor = targetScale / state.scale;
-        zoomAtPoint(factor, midX, midY);
-      }
-    }, { passive: false });
-
-    svg.addEventListener("touchend", () => {
-      state.isDragging = false;
-      state.initialPinchDist = null;
-    });
-
-    // =========================================================================
-    // 6. SEARCH BAR HANDLERS
-    // =========================================================================
-    searchInput.addEventListener("input", (e) => {
-      state.searchQuery = e.target.value;
-      clearSearchBtn.classList.toggle("hidden", !state.searchQuery);
-      updateNodesVisibility();
-
-      // If exact single match found, auto-focus info card
-      const q = state.searchQuery.trim().toLowerCase();
-      if (q.length >= 2) {
-        const matches = THINKERS.filter(t => t.name.toLowerCase().includes(q));
-        if (matches.length === 1) {
-          selectThinker(matches[0]);
-        }
-      }
-    });
-
-    clearSearchBtn.addEventListener("click", () => {
-      searchInput.value = "";
-      state.searchQuery = "";
-      clearSearchBtn.classList.add("hidden");
-      updateNodesVisibility();
-      searchInput.focus();
-    });
-
-    // =========================================================================
-    // 7. BOOTSTRAP
-    // =========================================================================
-    window.addEventListener("resize", resetCamera);
-    renderAxisTicks();
-    renderLegend();
     renderNodes();
-    resetCamera();
-  </script>
+  };
+  filtersEl.appendChild(pill);
+});
+
+function getInitials(name) {
+  return name.split(" ").map(p => p[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
+}
+
+function renderNodes() {
+  const query = document.getElementById("search").value.trim().toLowerCase();
+  nodesLayer.innerHTML = "";
+
+  THINKERS.forEach((t, idx) => {
+    const cx = t.x * 48;
+    const cy = -t.y * 48;
+    const color = GROUPS[t.group];
+    const matchesGroup = activeGroups.has(t.group);
+    const matchesQuery = !query ||
+      t.name.toLowerCase().includes(query) ||
+      t.role.toLowerCase().includes(query) ||
+      t.bio.toLowerCase().includes(query) ||
+      t.book.toLowerCase().includes(query);
+
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "node");
+    g.style.opacity = (matchesGroup && matchesQuery) ? "1" : "0.12";
+    g.onclick = (e) => { e.stopPropagation(); openDrawer(t); };
+
+    const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    ring.setAttribute("class", "ring");
+    ring.setAttribute("cx", cx);
+    ring.setAttribute("cy", cy);
+    ring.setAttribute("r", 11);
+    ring.setAttribute("fill", "none");
+    ring.setAttribute("stroke", color);
+    ring.setAttribute("stroke-width", "2");
+    ring.setAttribute("stroke-opacity", "0.35");
+
+    const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    dot.setAttribute("cx", cx);
+    dot.setAttribute("cy", cy);
+    dot.setAttribute("r", 6.5);
+    dot.setAttribute("fill", color);
+    dot.setAttribute("stroke", "#0b1120");
+    dot.setAttribute("stroke-width", "1.5");
+
+    const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    label.setAttribute("x", cx);
+    label.setAttribute("y", cy - 13);
+    label.setAttribute("fill", "#f8fafc");
+    label.setAttribute("font-size", "11");
+    label.setAttribute("font-weight", "600");
+    label.setAttribute("text-anchor", "middle");
+    label.textContent = t.name;
+
+    g.appendChild(ring);
+    g.appendChild(dot);
+    g.appendChild(label);
+    nodesLayer.appendChild(g);
+  });
+}
+
+function openDrawer(t) {
+  const color = GROUPS[t.group];
+  const av = document.getElementById("d-avatar");
+  av.style.borderColor = color;
+  av.innerHTML = `<img src="${t.img}" alt="${t.name}" onerror="this.remove(); this.parentElement.textContent='${getInitials(t.name)}';" />`;
+
+  document.getElementById("d-name").textContent = t.name;
+  document.getElementById("d-role").textContent = t.role;
+
+  const badge = document.getElementById("d-badge");
+  badge.textContent = t.group;
+  badge.style.background = color + "26";
+  badge.style.color = color;
+
+  document.getElementById("d-coords").innerHTML =
+    `<span><strong>Econ:</strong> ${t.x > 0 ? "+" + t.x : t.x}</span>` +
+    `<span><strong>Tech/Prog:</strong> ${t.y > 0 ? "+" + t.y : t.y}</span>`;
+
+  document.getElementById("d-bio").textContent = t.bio;
+  document.getElementById("d-book").innerHTML = `<strong>Key Works:</strong> <em>${t.book}</em>`;
+
+  const linksEl = document.getElementById("d-links");
+  linksEl.innerHTML = t.links.map(l =>
+    `<a class="link-btn" href="${l.url}" target="_blank" rel="noopener noreferrer">${l.label} ↗</a>`
+  ).join("");
+
+  document.getElementById("drawer").classList.add("open");
+}
+
+function closeDrawer() {
+  document.getElementById("drawer").classList.remove("open");
+}
+
+document.getElementById("search").addEventListener("input", renderNodes);
+
+// Pan & Zoom Logic
+let scale = 1, tx = 0, ty = 0, dragging = false, sx = 0, sy = 0;
+const svg = document.getElementById("canvas");
+const vp = document.getElementById("viewport");
+
+function updateTransform() {
+  vp.setAttribute("transform", `translate(${tx},${ty}) scale(${scale})`);
+}
+function zoom(factor) {
+  scale = Math.min(6, Math.max(0.45, scale * factor));
+  updateTransform();
+}
+function resetView() {
+  scale = 1; tx = 0; ty = 0;
+  updateTransform();
+}
+
+svg.addEventListener("wheel", e => {
+  e.preventDefault();
+  zoom(e.deltaY < 0 ? 1.12 : 0.89);
+}, { passive: false });
+
+svg.addEventListener("mousedown", e => {
+  if (e.target.closest(".node")) return;
+  dragging = true;
+  sx = e.clientX - tx;
+  sy = e.clientY - ty;
+});
+window.addEventListener("mousemove", e => {
+  if (!dragging) return;
+  tx = e.clientX - sx;
+  ty = e.clientY - sy;
+  updateTransform();
+});
+window.addEventListener("mouseup", () => dragging = false);
+svg.addEventListener("click", e => {
+  if (!e.target.closest(".node")) closeDrawer();
+});
+
+renderNodes();
+</script>
 </body>
 </html>
