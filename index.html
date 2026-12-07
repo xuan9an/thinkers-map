@@ -95,6 +95,11 @@
   svg:active { cursor: grabbing; }
   .node { cursor: pointer; }
   .node:hover circle.ring { stroke-opacity: 0.95; }
+  .node-label-bg {
+    paint-order: stroke fill;
+    stroke: #0b1120;
+    stroke-linejoin: round;
+  }
 </style>
 </head>
 <body>
@@ -113,7 +118,7 @@
 
 <div id="canvas-wrap">
   <svg id="canvas" viewBox="-640 -590 1280 1180">
-    <!-- Invisible full-bleed hit target so Safari/WebKit always dispatches wheel & drag events -->
+    <!-- Full-bleed hit target for smooth Safari/WebKit wheel & drag -->
     <rect x="-5000" y="-5000" width="10000" height="10000" fill="transparent" />
     <defs>
       <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
@@ -127,18 +132,20 @@
       <rect x="-550" y="0" width="550" height="550" fill="#ef4444" fill-opacity="0.045" />
       <rect x="0" y="0" width="550" height="550" fill="#f97316" fill-opacity="0.045" />
 
-      <line x1="-550" y1="0" x2="550" y2="0" stroke="#475569" stroke-width="2" stroke-dasharray="6,6"/>
-      <line x1="0" y1="-550" x2="0" y2="550" stroke="#475569" stroke-width="2" stroke-dasharray="6,6"/>
+      <line id="axis-x" x1="-550" y1="0" x2="550" y2="0" stroke="#475569" stroke-width="2" stroke-dasharray="6,6"/>
+      <line id="axis-y" x1="0" y1="-550" x2="0" y2="550" stroke="#475569" stroke-width="2" stroke-dasharray="6,6"/>
 
-      <text x="-530" y="-518" fill="#60a5fa" font-size="13" font-weight="700" opacity="0.85">CIVIC & TECHNO-PROGRESSIVISM</text>
-      <text x="530" y="-518" fill="#4ade80" font-size="13" font-weight="700" text-anchor="end" opacity="0.85">TECHNO-CAPITALIST ACCELERATION</text>
-      <text x="-530" y="522" fill="#f87171" font-size="13" font-weight="700" opacity="0.85">DEGROWTH & POSTCOLONIAL LEFT</text>
-      <text x="530" y="522" fill="#fb923c" font-size="13" font-weight="700" text-anchor="end" opacity="0.85">LOCALIST, TRADITIONAL & MARKET SKEPTICS</text>
+      <!-- Dynamic Quadrant Titles -->
+      <text id="q-tl" x="-530" y="-518" fill="#60a5fa" font-size="13" font-weight="700" opacity="0.85">CIVIC &amp; TECHNO-PROGRESSIVISM</text>
+      <text id="q-tr" x="530" y="-518" fill="#4ade80" font-size="13" font-weight="700" text-anchor="end" opacity="0.85">TECHNO-CAPITALIST ACCELERATION</text>
+      <text id="q-bl" x="-530" y="522" fill="#f87171" font-size="13" font-weight="700" opacity="0.85">DEGROWTH &amp; POSTCOLONIAL LEFT</text>
+      <text id="q-br" x="530" y="522" fill="#fb923c" font-size="13" font-weight="700" text-anchor="end" opacity="0.85">LOCALIST, TRADITIONAL &amp; MARKET SKEPTICS</text>
 
-      <text x="0" y="-562" fill="#e2e8f0" font-size="13" font-weight="700" text-anchor="middle">▲ TECHNO-OPTIMISM & ACCELERATION (+10)</text>
-      <text x="0" y="576" fill="#e2e8f0" font-size="13" font-weight="700" text-anchor="middle">▼ ECOLOGICAL, MORAL & TRADITIONAL CAUTION (-10)</text>
-      <text x="-542" y="-8" fill="#e2e8f0" font-size="12" font-weight="700">◄ ANTI-CAPITALIST (-10)</text>
-      <text x="542" y="-8" fill="#e2e8f0" font-size="12" font-weight="700" text-anchor="end">FREE-MARKET (+10) ►</text>
+      <!-- Dynamic Axis Labels -->
+      <text id="lbl-top" x="0" y="-562" fill="#e2e8f0" font-size="13" font-weight="700" text-anchor="middle">▲ TECHNO-OPTIMISM &amp; ACCELERATION (+10)</text>
+      <text id="lbl-bottom" x="0" y="576" fill="#e2e8f0" font-size="13" font-weight="700" text-anchor="middle">▼ ECOLOGICAL, MORAL &amp; TRADITIONAL CAUTION (-10)</text>
+      <text id="lbl-left" x="-542" y="-10" fill="#e2e8f0" font-size="12" font-weight="700">◄ ANTI-CAPITALIST (-10)</text>
+      <text id="lbl-right" x="542" y="-10" fill="#e2e8f0" font-size="12" font-weight="700" text-anchor="end">FREE-MARKET (+10) ►</text>
 
       <g id="nodes-layer"></g>
     </g>
@@ -146,7 +153,6 @@
 </div>
 
 <script>
-// PASTE YOUR PUBLISHED GOOGLE SHEET CSV URL BELOW:
 const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS2TKqxuhQWX4kTmekq1HoBeze99_KyorvQvFJdozEZrFqknJpVixis6POzN4rknaxFq5TMgozOqYQp/pub?output=csv";
 
 const GROUPS = {
@@ -157,7 +163,6 @@ const GROUPS = {
   "Science, Mind & Macro-History": "#a855f7"
 };
 
-// Wikipedia article title overrides where page title differs from display name
 const WIKI_TITLES = {
   "Kohei Saito": { en: "Kohei Saito", ja: "斎藤幸平" },
   "Chizuko Ueno": { en: "Chizuko Ueno", ja: "上野千鶴子" },
@@ -172,6 +177,7 @@ const WIKI_TITLES = {
 };
 
 let THINKERS = [];
+let nodeElements = []; // Cached SVG refs for fast zoom/collision updates
 const wikiPhotoCache = new Map();
 const activeGroups = new Set(Object.keys(GROUPS));
 const filtersEl = document.getElementById("filters");
@@ -190,7 +196,26 @@ Object.entries(GROUPS).forEach(([group, color]) => {
   filtersEl.appendChild(pill);
 });
 
-// Live Wikipedia PageImages API fetcher (gets the current main Wikipedia infobox photo)
+// Generate briefed / short name variants based on zoom level
+function getFormattedName(fullName, zoomLevel) {
+  const clean = (fullName || "").trim();
+  if (zoomLevel >= 1.15) return clean; // Full name when zoomed in
+
+  const parts = clean.split(/\s+/);
+  if (parts.length <= 1) return clean;
+
+  if (zoomLevel < 0.72) {
+    // Ultra-brief: Surname only (or short handle) when zoomed far out
+    if (clean === "Silvia Rivera Cusicanqui") return "Cusicanqui";
+    return parts[parts.length - 1];
+  }
+
+  // Medium zoom (0.72 to 1.15): Initials + Surname for long names, full name for short 2-word names
+  if (clean.length <= 13 && parts.length === 2) return clean;
+  const initials = parts.slice(0, -1).map(p => p[0].toUpperCase() + ".").join(" ");
+  return `${initials} ${parts[parts.length - 1]}`;
+}
+
 async function fetchWikiThumbnail(lang, title) {
   const endpoint = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=320&titles=${encodeURIComponent(title)}`;
   const res = await fetch(endpoint);
@@ -220,7 +245,6 @@ async function resolveLatestWikiPhoto(thinker) {
     } catch (_) {}
   }
 
-  // Fallback to wikiFile column if Wikipedia API had no infobox photo
   if (thinker.wikiFile) {
     const fallback = thinker.wikiFile.startsWith("http")
       ? thinker.wikiFile
@@ -254,6 +278,8 @@ function parseCSV(text) {
     headers.forEach((h, idx) => obj[h] = r[idx] || "");
     obj.x = parseFloat(obj.x) || 0;
     obj.y = parseFloat(obj.y) || 0;
+    // Priority score for collision survival: outer extremes & distinct anchors survive longer when zoomed out
+    obj.priority = Math.hypot(obj.x, obj.y) + (["Kohei Saito", "David Deutsch", "Audrey Tang", "Jordan B. Peterson", "Daron Acemoglu", "Nassim Nicholas Taleb", "Yuval Noah Harari", "Steven Pinker"].includes(obj.name) ? 4 : 0);
     obj.links = obj.links ? obj.links.split(";").map(pair => {
       const [label, url] = pair.split("|").map(s => s.trim());
       return { label: label || "Link", url: url || "#" };
@@ -284,16 +310,22 @@ function getInitials(name) {
 function renderNodes() {
   const query = document.getElementById("search").value.trim().toLowerCase();
   nodesLayer.innerHTML = "";
-  THINKERS.forEach(t => {
+  nodeElements = [];
+
+  // Sort by priority descending so collision detection keeps the highest-signal anchors visible
+  const sorted = [...THINKERS].sort((a, b) => b.priority - a.priority);
+
+  sorted.forEach(t => {
     const cx = t.x * 48, cy = -t.y * 48;
     const color = GROUPS[t.group] || "#94a3b8";
     const matchesGroup = activeGroups.has(t.group);
     const matchesQuery = !query || [t.name, t.nativeName, t.country, t.role, t.ideaEn, t.book]
       .some(v => (v || "").toLowerCase().includes(query));
+    const isMatched = matchesGroup && matchesQuery;
 
     const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
     g.setAttribute("class", "node");
-    g.style.opacity = (matchesGroup && matchesQuery) ? "1" : "0.12";
+    g.style.opacity = isMatched ? "1" : "0.12";
     g.onclick = (e) => { e.stopPropagation(); openDrawer(t); };
 
     const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
@@ -306,12 +338,151 @@ function renderNodes() {
     dot.setAttribute("fill", color); dot.setAttribute("stroke", "#0b1120"); dot.setAttribute("stroke-width", "1.5");
 
     const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    label.setAttribute("x", cx); label.setAttribute("y", cy - 13);
-    label.setAttribute("fill", "#f8fafc"); label.setAttribute("font-size", "10.5"); label.setAttribute("font-weight", "600"); label.setAttribute("text-anchor", "middle");
+    label.setAttribute("class", "node-label-bg");
+    label.setAttribute("x", cx);
+    label.setAttribute("fill", "#f8fafc");
+    label.setAttribute("font-weight", "600");
+    label.setAttribute("text-anchor", "middle");
     label.textContent = t.name;
 
-    g.appendChild(ring); g.appendChild(dot); g.appendChild(label);
+    const subLabel = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    subLabel.setAttribute("class", "node-label-bg");
+    subLabel.setAttribute("x", cx);
+    subLabel.setAttribute("fill", "#94a3b8");
+    subLabel.setAttribute("font-weight", "500");
+    subLabel.setAttribute("text-anchor", "middle");
+    subLabel.textContent = t.country;
+
+    g.appendChild(ring);
+    g.appendChild(dot);
+    g.appendChild(label);
+    g.appendChild(subLabel);
     nodesLayer.appendChild(g);
+
+    nodeElements.push({ thinker: t, cx, cy, ring, dot, label, subLabel, isMatched, isSearching: Boolean(query) });
+  });
+
+  updateAdaptiveLabels();
+}
+
+// Constant screen-space font sizing + briefed text + bounding-box collision culling
+function updateAdaptiveLabels() {
+  // Inverse scale factor clamped so fonts stay visually consistent (~11.5px on screen)
+  const invScale = Math.min(2.3, Math.max(0.22, 1 / scale));
+
+  // 1. Scale Dots & Rings inversely so markers stay crisp without ballooning when zoomed in
+  const dotR = Math.max(2.2, Math.min(8.5, 6.5 * Math.pow(invScale, 0.72)));
+  const ringR = dotR * 1.65;
+  const strokeW = Math.max(0.5, 1.5 * Math.pow(invScale, 0.75));
+
+  // 2. Scale Axis & Quadrant Headers (constant ~12px–13px on screen, briefed when zoomed far out)
+  const axisFontSize = Math.max(4.5, Math.min(26, 12.5 * invScale));
+  const quadFontSize = Math.max(5.0, Math.min(28, 13.0 * invScale));
+  const axisDash = `${6 * invScale},${6 * invScale}`;
+
+  document.getElementById("axis-x").setAttribute("stroke-width", Math.max(0.7, 1.8 * invScale));
+  document.getElementById("axis-y").setAttribute("stroke-width", Math.max(0.7, 1.8 * invScale));
+  document.getElementById("axis-x").setAttribute("stroke-dasharray", axisDash);
+  document.getElementById("axis-y").setAttribute("stroke-dasharray", axisDash);
+
+  const lblTop = document.getElementById("lbl-top");
+  const lblBottom = document.getElementById("lbl-bottom");
+  const lblLeft = document.getElementById("lbl-left");
+  const lblRight = document.getElementById("lbl-right");
+
+  const briefAxes = scale < 0.78;
+  lblTop.textContent = briefAxes ? "▲ TECHNO-OPTIMISM (+10)" : "▲ TECHNO-OPTIMISM & ACCELERATION (+10)";
+  lblBottom.textContent = briefAxes ? "▼ ECOLOGICAL / TRADITIONAL CAUTION (-10)" : "▼ ECOLOGICAL, MORAL & TRADITIONAL CAUTION (-10)";
+  lblLeft.textContent = briefAxes ? "◄ ANTI-CAPITALIST" : "◄ ANTI-CAPITALIST (-10)";
+  lblRight.textContent = briefAxes ? "FREE-MARKET ►" : "FREE-MARKET (+10) ►";
+
+  [lblTop, lblBottom, lblLeft, lblRight].forEach(el => el.setAttribute("font-size", axisFontSize));
+  lblTop.setAttribute("y", -550 - axisFontSize * 0.8);
+  lblBottom.setAttribute("y", 550 + axisFontSize * 1.45);
+  lblLeft.setAttribute("y", -axisFontSize * 0.65);
+  lblRight.setAttribute("y", -axisFontSize * 0.65);
+
+  const qTL = document.getElementById("q-tl");
+  const qTR = document.getElementById("q-tr");
+  const qBL = document.getElementById("q-bl");
+  const qBR = document.getElementById("q-br");
+
+  qTL.textContent = briefAxes ? "CIVIC PROGRESSIVE" : "CIVIC & TECHNO-PROGRESSIVISM";
+  qTR.textContent = briefAxes ? "TECHNO-CAPITALIST" : "TECHNO-CAPITALIST ACCELERATION";
+  qBL.textContent = briefAxes ? "DEGROWTH LEFT" : "DEGROWTH & POSTCOLONIAL LEFT";
+  qBR.textContent = briefAxes ? "TRADITIONAL / MARKET" : "LOCALIST, TRADITIONAL & MARKET SKEPTICS";
+
+  [qTL, qTR, qBL, qBR].forEach(el => {
+    el.setAttribute("font-size", quadFontSize);
+    // Fade quadrant watermarks gently when zoomed deep into individual nodes
+    el.setAttribute("opacity", scale > 2.2 ? "0.25" : "0.82");
+  });
+  qTL.setAttribute("y", -542 + quadFontSize * 1.25);
+  qTR.setAttribute("y", -542 + quadFontSize * 1.25);
+  qBL.setAttribute("y", 542 - quadFontSize * 0.45);
+  qBR.setAttribute("y", 542 - quadFontSize * 0.45);
+
+  // 3. Scale Node Labels & Run Bounding-Box Overlap Culling
+  const labelFontSize = Math.max(3.2, Math.min(22, 11.5 * invScale));
+  const subFontSize = labelFontSize * 0.8;
+  const labelHalo = Math.max(0.8, 3.0 * invScale);
+  const occupiedBoxes = [];
+
+  // Hide labels if zoomed out extremely far (< 0.44x) unless actively searching
+  const hideAllLabels = scale < 0.44;
+
+  nodeElements.forEach(item => {
+    const { thinker, cx, cy, ring, dot, label, subLabel, isMatched, isSearching } = item;
+
+    dot.setAttribute("r", dotR);
+    dot.setAttribute("stroke-width", strokeW);
+    ring.setAttribute("r", ringR);
+    ring.setAttribute("stroke-width", strokeW);
+
+    if (!isMatched || (hideAllLabels && !isSearching)) {
+      label.style.display = "none";
+      subLabel.style.display = "none";
+      return;
+    }
+
+    const displayText = isSearching ? thinker.name : getFormattedName(thinker.name, scale);
+    label.textContent = displayText;
+    label.setAttribute("font-size", labelFontSize);
+    label.setAttribute("stroke-width", labelHalo);
+    label.setAttribute("y", cy - ringR - labelFontSize * 0.35);
+
+    // Estimate label bounding box in SVG coordinates to detect collisions
+    const estWidth = displayText.length * labelFontSize * 0.56 + labelFontSize * 0.6;
+    const estHeight = labelFontSize * 1.25;
+    const box = {
+      left: cx - estWidth / 2,
+      right: cx + estWidth / 2,
+      top: (cy - ringR - labelFontSize * 0.35) - estHeight * 0.85,
+      bottom: (cy - ringR - labelFontSize * 0.35) + estHeight * 0.25
+    };
+
+    const overlaps = !isSearching && occupiedBoxes.some(b =>
+      !(box.right < b.left || box.left > b.right || box.bottom < b.top || box.top > b.bottom)
+    );
+
+    if (overlaps) {
+      label.style.display = "none";
+      subLabel.style.display = "none";
+    } else {
+      label.style.display = "block";
+      occupiedBoxes.push(box);
+
+      // Show country sub-label only when zoomed in closely (>= 1.85x) without collisions
+      if (scale >= 1.85) {
+        subLabel.textContent = thinker.country;
+        subLabel.setAttribute("font-size", subFontSize);
+        subLabel.setAttribute("stroke-width", labelHalo * 0.8);
+        subLabel.setAttribute("y", cy + ringR + subFontSize * 1.05);
+        subLabel.style.display = "block";
+      } else {
+        subLabel.style.display = "none";
+      }
+    }
   });
 }
 
@@ -345,7 +516,6 @@ async function openDrawer(t) {
   `;
   drawer.classList.add("open");
 
-  // Fetch latest portrait from Wikipedia API
   const imgUrl = await resolveLatestWikiPhoto(t);
   const avEl = document.getElementById("drawer-avatar");
   if (imgUrl && avEl) {
@@ -356,7 +526,7 @@ async function openDrawer(t) {
   }
 }
 
-// Zoom & Pan Engine (explicit listeners + Safari transparent hit-layer fix)
+// Zoom & Pan Engine
 let scale = 1, tx = 0, ty = 0, dragging = false, sx = 0, sy = 0;
 const wrap = document.getElementById("canvas-wrap");
 const svg = document.getElementById("canvas");
@@ -364,6 +534,7 @@ const vp = document.getElementById("viewport");
 
 function updateTransform() {
   vp.setAttribute("transform", `translate(${tx} ${ty}) scale(${scale})`);
+  updateAdaptiveLabels();
 }
 function applyZoom(factor) {
   scale = Math.min(7, Math.max(0.35, +(scale * factor).toFixed(4)));
@@ -396,7 +567,7 @@ wrap.addEventListener("pointermove", (e) => {
   if (!dragging) return;
   tx = e.clientX - sx;
   ty = e.clientY - sy;
-  updateTransform();
+  vp.setAttribute("transform", `translate(${tx} ${ty}) scale(${scale})`);
 });
 wrap.addEventListener("pointerup", (e) => {
   dragging = false;
